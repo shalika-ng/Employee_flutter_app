@@ -10,8 +10,9 @@ import '../services/request_page_service.dart';
 import 'apply_leave_screen.dart';
 import 'apply_permission_screen.dart';
 import 'apply_regularization_screen.dart';
+import 'request_form_widgets.dart' show RequestBackdrop;
 
-/// Earthy Warm palette, identical to the web Requests page.
+/// Earthy Warm palette, aligned with the Attendance screen.
 class _C {
   static const olive = Color(0xFF5D6953);
   static const oliveDeep = Color(0xFF414B3A);
@@ -31,17 +32,43 @@ class _C {
   static const amberBg = Color(0xFFFDF8F0);
   static const amberBorder = Color(0xFFEDD7BE);
 
-  static const page = Color(0xFFF3EFE9);
+  static const page = Color(0xFFFBF7F0);
   static const surface = Color(0xFFFCFAF7);
   static const sand = Color(0xFFF7F3EB);
-  static const border = Color(0xFFE5DDCE);
+  static const border = Color(0xFFEBE4D6);
   static const borderSoft = Color(0xFFECE3D3);
   static const warmSand = Color(0xFFE3BF96);
+  static const shadow = Color(0xFF333B2E);
 
   static const text = Color(0xFF1C1917);
   static const textMuted = Color(0xFF57534E);
   static const textSubtle = Color(0xFF78716C);
 }
+
+Widget _card({
+  required Widget child,
+  Color tint = Colors.white,
+  EdgeInsetsGeometry padding = const EdgeInsets.all(18),
+  Clip clipBehavior = Clip.none,
+}) =>
+    Container(
+      width: double.infinity,
+      padding: padding,
+      clipBehavior: clipBehavior,
+      decoration: BoxDecoration(
+        color: tint,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: _C.border),
+        boxShadow: [
+          BoxShadow(
+            color: _C.shadow.withValues(alpha: 0.06),
+            blurRadius: 18,
+            offset: const Offset(0, 7),
+          ),
+        ],
+      ),
+      child: child,
+    );
 
 class _TypeTheme {
   const _TypeTheme({
@@ -152,16 +179,16 @@ class _RequestsScreenState extends State<RequestsScreen> {
             physics: const AlwaysScrollableScrollPhysics(
               parent: BouncingScrollPhysics(),
             ),
-            padding: EdgeInsets.fromLTRB(16, widget.embedded ? 4 : 16, 16, 24),
+            padding: EdgeInsets.fromLTRB(18, widget.embedded ? 8 : 22, 18, 32),
             children: [
               _buildTitleRow(),
-              const SizedBox(height: 18),
+              const SizedBox(height: 20),
               _buildQuickActionTriggers(),
-              const SizedBox(height: 18),
-              _buildBalanceCards(rs),
-              const SizedBox(height: 18),
-              _buildFilters(all),
               const SizedBox(height: 16),
+              _buildBalanceCards(rs),
+              const SizedBox(height: 16),
+              _buildFilters(all),
+              const SizedBox(height: 20),
               _buildHistoryHeader(),
               const SizedBox(height: 14),
               if (rs.isLoading && all.isEmpty)
@@ -178,19 +205,19 @@ class _RequestsScreenState extends State<RequestsScreen> {
               else
                 ...filtered.map(
                   (req) => Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.only(bottom: 14),
                     child: _buildRequestCard(req),
                   ),
                 ),
               if (filtered.isNotEmpty)
                 Padding(
-                  padding: const EdgeInsets.only(top: 8),
+                  padding: const EdgeInsets.only(top: 6),
                   child: Center(
                     child: Text(
                       'Showing ${filtered.length} of ${all.length} '
                       '${all.length == 1 ? 'request' : 'requests'}',
                       style: const TextStyle(
-                        color: _C.textMuted,
+                        color: _C.textSubtle,
                         fontSize: 12.5,
                         fontWeight: FontWeight.w500,
                       ),
@@ -201,17 +228,13 @@ class _RequestsScreenState extends State<RequestsScreen> {
           ),
         );
 
-        if (widget.embedded) return content;
+        // Same corner shapes as attendance_screen.dart, behind the cards.
+        if (widget.embedded) return RequestBackdrop(child: content);
 
         return Scaffold(
           backgroundColor: _C.page,
-          body: Stack(
-            children: [
-              Positioned.fill(
-                child: CustomPaint(painter: _EarthyBackgroundPainter()),
-              ),
-              SafeArea(child: content),
-            ],
+          body: RequestBackdrop(
+            child: SafeArea(bottom: false, child: content),
           ),
         );
       },
@@ -223,7 +246,7 @@ class _RequestsScreenState extends State<RequestsScreen> {
   Widget _buildTitleRow() {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      crossAxisAlignment: CrossAxisAlignment.end,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Expanded(
           child: Column(
@@ -233,64 +256,66 @@ class _RequestsScreenState extends State<RequestsScreen> {
                 'WORKFLOW & APPROVALS',
                 style: TextStyle(
                   color: _C.olive,
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 1.2,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.6,
                 ),
               ),
-              SizedBox(height: 4),
+              SizedBox(height: 5),
               Text(
                 'Requests Hub',
                 style: TextStyle(
                   color: _C.text,
-                  fontSize: 28,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: -0.6,
+                  fontSize: 29,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.8,
                 ),
+              ),
+              SizedBox(height: 5),
+              Text(
+                'Leave, permission and regularization at a glance.',
+                style: TextStyle(color: _C.textSubtle, fontSize: 14),
               ),
             ],
           ),
         ),
-        GestureDetector(
-          onTap: _pickMonth,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-            decoration: BoxDecoration(
-              color: _C.sand,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: _C.border),
-              boxShadow: [
-                BoxShadow(
-                  color: _C.oliveDeep.withValues(alpha: 0.04),
-                  blurRadius: 6,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.calendar_today_outlined,
-                  size: 13,
-                  color: _C.oliveMid,
-                ),
-                const SizedBox(width: 7),
-                Text(
-                  RequestPageService.monthLabel(_month),
-                  style: const TextStyle(
-                    color: _C.oliveText,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
+        const SizedBox(width: 10),
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: GestureDetector(
+            onTap: _pickMonth,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              decoration: BoxDecoration(
+                color: _C.oliveWash,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: _C.oliveBorder),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.calendar_today_outlined,
+                    size: 13,
+                    color: _C.oliveMid,
                   ),
-                ),
-                const SizedBox(width: 4),
-                const Icon(
-                  Icons.keyboard_arrow_down_rounded,
-                  size: 17,
-                  color: _C.textMuted,
-                ),
-              ],
+                  const SizedBox(width: 7),
+                  Text(
+                    RequestPageService.monthLabel(_month),
+                    style: const TextStyle(
+                      color: _C.oliveText,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  const Icon(
+                    Icons.keyboard_arrow_down_rounded,
+                    size: 17,
+                    color: _C.textMuted,
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -310,7 +335,7 @@ class _RequestsScreenState extends State<RequestsScreen> {
 
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: _C.surface,
+      backgroundColor: _C.page,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
@@ -320,7 +345,7 @@ class _RequestsScreenState extends State<RequestsScreen> {
         return StatefulBuilder(
           builder: (context, setBottomSheetState) => SafeArea(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
+              padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -330,8 +355,8 @@ class _RequestsScreenState extends State<RequestsScreen> {
                         'Filter Month & Year',
                         style: TextStyle(
                           color: _C.text,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w900,
+                          fontSize: 19,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
                       const Spacer(),
@@ -380,10 +405,10 @@ class _RequestsScreenState extends State<RequestsScreen> {
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 200),
                           decoration: BoxDecoration(
-                            color: selected ? _C.olive : _C.sand,
+                            color: selected ? _C.olive : Colors.white,
                             borderRadius: BorderRadius.circular(14),
                             border: Border.all(
-                              color: selected ? _C.oliveDeep : _C.borderSoft,
+                              color: selected ? _C.oliveDeep : _C.border,
                             ),
                           ),
                           alignment: Alignment.center,
@@ -492,10 +517,10 @@ class _RequestsScreenState extends State<RequestsScreen> {
           boxShadow: [
             BoxShadow(
               color: isPrimary
-                  ? _C.terracotta.withValues(alpha: 0.35)
-                  : _C.oliveDeep.withValues(alpha: 0.04),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
+                  ? _C.terracotta.withValues(alpha: 0.30)
+                  : _C.shadow.withValues(alpha: 0.04),
+              blurRadius: 12,
+              offset: const Offset(0, 5),
             ),
           ],
         ),
@@ -555,10 +580,11 @@ class _RequestsScreenState extends State<RequestsScreen> {
     final totalReg = rs.regularizationRequests.length;
 
     return SizedBox(
-      height: 118,
+      height: 124,
       child: ListView(
         scrollDirection: Axis.horizontal,
         physics: const BouncingScrollPhysics(),
+        clipBehavior: Clip.none,
         children: [
           _balanceCard(
             title: 'LEAVE BALANCE',
@@ -640,20 +666,20 @@ class _RequestsScreenState extends State<RequestsScreen> {
   }) {
     return Container(
       width: 170,
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: gradient,
         ),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(22),
         border: Border.all(color: border),
         boxShadow: [
           BoxShadow(
-            color: _C.oliveDeep.withValues(alpha: 0.08),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
+            color: _C.shadow.withValues(alpha: 0.06),
+            blurRadius: 18,
+            offset: const Offset(0, 7),
           ),
         ],
       ),
@@ -699,7 +725,7 @@ class _RequestsScreenState extends State<RequestsScreen> {
                 value,
                 style: TextStyle(
                   fontSize: 26,
-                  fontWeight: FontWeight.w900,
+                  fontWeight: FontWeight.w800,
                   color: valueColor,
                   letterSpacing: -0.5,
                 ),
@@ -751,20 +777,7 @@ class _RequestsScreenState extends State<RequestsScreen> {
       },
     ];
 
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _C.border),
-        boxShadow: [
-          BoxShadow(
-            color: _C.oliveDeep.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
+    return _card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -791,17 +804,8 @@ class _RequestsScreenState extends State<RequestsScreen> {
                         color: selected ? _C.olive : Colors.white,
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(
-                          color: selected ? _C.olive : _C.borderSoft,
+                          color: selected ? _C.olive : _C.border,
                         ),
-                        boxShadow: selected
-                            ? [
-                                BoxShadow(
-                                  color: _C.olive.withValues(alpha: 0.2),
-                                  blurRadius: 8,
-                                  offset: const Offset(0, 3),
-                                ),
-                              ]
-                            : null,
                       ),
                       child: Row(
                         children: [
@@ -867,17 +871,8 @@ class _RequestsScreenState extends State<RequestsScreen> {
                         color: selected ? _C.terracotta : Colors.white,
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(
-                          color: selected ? _C.terracotta : _C.borderSoft,
+                          color: selected ? _C.terracotta : _C.border,
                         ),
-                        boxShadow: selected
-                            ? [
-                                BoxShadow(
-                                  color: _C.terracotta.withValues(alpha: 0.25),
-                                  blurRadius: 8,
-                                  offset: const Offset(0, 3),
-                                ),
-                              ]
-                            : null,
                       ),
                       child: Text(
                         s,
@@ -902,9 +897,9 @@ class _RequestsScreenState extends State<RequestsScreen> {
     text,
     style: const TextStyle(
       color: _C.olive,
-      fontSize: 10.5,
-      fontWeight: FontWeight.w900,
-      letterSpacing: 1,
+      fontSize: 10,
+      fontWeight: FontWeight.w800,
+      letterSpacing: 1.2,
     ),
   );
 
@@ -919,13 +914,6 @@ class _RequestsScreenState extends State<RequestsScreen> {
           decoration: BoxDecoration(
             color: _C.olive,
             borderRadius: BorderRadius.circular(14),
-            boxShadow: [
-              BoxShadow(
-                color: _C.olive.withValues(alpha: 0.2),
-                blurRadius: 8,
-                offset: const Offset(0, 3),
-              ),
-            ],
           ),
           child: const Icon(
             Icons.assignment_turned_in_outlined,
@@ -942,16 +930,15 @@ class _RequestsScreenState extends State<RequestsScreen> {
                 'Request history',
                 style: TextStyle(
                   color: _C.text,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: -0.3,
+                  fontSize: 19,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
               SizedBox(height: 2),
               Text(
                 'Leave, permission and regularization requests',
                 style: TextStyle(
-                  color: _C.textMuted,
+                  color: _C.textSubtle,
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
                 ),
@@ -1010,26 +997,14 @@ class _RequestsScreenState extends State<RequestsScreen> {
     );
   }
 
-  /// REFINED COMPACT REQUEST CARD
   Widget _buildRequestCard(RequestItemData req) {
     final theme = _themeFor(req.type);
     final isApproved = req.status.toUpperCase() == 'APPROVED';
     final isPending = req.status.toUpperCase() == 'PENDING';
 
-    return Container(
+    return _card(
+      padding: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: _C.borderSoft, width: 1.5),
-        boxShadow: [
-          BoxShadow(
-            color: _C.oliveDeep.withValues(alpha: 0.06),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1037,7 +1012,7 @@ class _RequestsScreenState extends State<RequestsScreen> {
           Container(height: 4, width: double.infinity, color: theme.color),
 
           Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -1046,18 +1021,11 @@ class _RequestsScreenState extends State<RequestsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Container(
-                      width: 36,
-                      height: 36,
+                      width: 38,
+                      height: 38,
                       decoration: BoxDecoration(
                         color: theme.color,
                         borderRadius: BorderRadius.circular(12),
-                        boxShadow: [
-                          BoxShadow(
-                            color: theme.color.withValues(alpha: 0.25),
-                            blurRadius: 6,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
                       ),
                       child: Icon(theme.icon, color: Colors.white, size: 19),
                     ),
@@ -1071,8 +1039,8 @@ class _RequestsScreenState extends State<RequestsScreen> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w900,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
                               color: _C.text,
                             ),
                           ),
@@ -1092,7 +1060,7 @@ class _RequestsScreenState extends State<RequestsScreen> {
                     _statusBadge(req.status),
                   ],
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
 
                 // Summary panel
                 Container(
@@ -1103,59 +1071,54 @@ class _RequestsScreenState extends State<RequestsScreen> {
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(color: theme.panelBorder),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Container(
-                            width: 30,
-                            height: 30,
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(9),
-                              border: Border.all(
-                                color: Colors.black.withValues(alpha: 0.06),
+                      Container(
+                        width: 30,
+                        height: 30,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(9),
+                          border: Border.all(
+                            color: Colors.black.withValues(alpha: 0.06),
+                          ),
+                        ),
+                        child: const Icon(
+                          Icons.calendar_today_outlined,
+                          size: 15,
+                          color: _C.oliveMid,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              req.dateRange,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w800,
+                                color: _C.text,
                               ),
                             ),
-                            child: const Icon(
-                              Icons.calendar_today_outlined,
-                              size: 15,
-                              color: _C.oliveMid,
+                            const SizedBox(height: 1),
+                            Text(
+                              req.subInfo,
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w500,
+                                color: _C.textMuted,
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  req.dateRange,
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w900,
-                                    color: _C.text,
-                                  ),
-                                ),
-                                const SizedBox(height: 1),
-                                Text(
-                                  req.subInfo,
-                                  style: const TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w500,
-                                    color: _C.textMuted,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
 
                 // Reason block
                 Container(
@@ -1171,9 +1134,9 @@ class _RequestsScreenState extends State<RequestsScreen> {
                       const Text(
                         'REASON',
                         style: TextStyle(
-                          fontSize: 9,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 0.8,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.2,
                           color: _C.olive,
                         ),
                       ),
@@ -1192,11 +1155,11 @@ class _RequestsScreenState extends State<RequestsScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
 
                 // Footer
                 Container(
-                  padding: const EdgeInsets.only(top: 8),
+                  padding: const EdgeInsets.only(top: 10),
                   decoration: const BoxDecoration(
                     border: Border(top: BorderSide(color: _C.borderSoft)),
                   ),
@@ -1331,14 +1294,8 @@ class _RequestsScreenState extends State<RequestsScreen> {
     );
   }
 
-  Widget _messageCard(String text, Color color) => Container(
-    width: double.infinity,
+  Widget _messageCard(String text, Color color) => _card(
     padding: const EdgeInsets.all(32),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(20),
-      border: Border.all(color: _C.border),
-    ),
     child: Center(
       child: Text(
         text,
@@ -1364,9 +1321,9 @@ class _RequestsScreenState extends State<RequestsScreen> {
       builder: (ctx) => Container(
         padding: const EdgeInsets.all(24),
         decoration: const BoxDecoration(
-          color: _C.surface,
+          color: _C.page,
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-          border: Border(top: BorderSide(color: _C.borderSoft, width: 1.5)),
+          border: Border(top: BorderSide(color: _C.border, width: 1.5)),
         ),
         child: SafeArea(
           top: false,
@@ -1377,9 +1334,9 @@ class _RequestsScreenState extends State<RequestsScreen> {
               const Text(
                 'CANCELLATION',
                 style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 1.2,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.6,
                   color: _C.coral,
                 ),
               ),
@@ -1387,8 +1344,9 @@ class _RequestsScreenState extends State<RequestsScreen> {
               Text(
                 'Cancel Request ${req.id}?',
                 style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w900,
+                  fontSize: 21,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.4,
                   color: _C.text,
                 ),
               ),
@@ -1477,33 +1435,4 @@ class _RequestsScreenState extends State<RequestsScreen> {
       ),
     );
   }
-}
-
-/// Soft organic shapes in the web palette (olive + sand).
-class _EarthyBackgroundPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paintOlive = Paint()
-      ..color = _C.oliveMid.withValues(alpha: 0.18)
-      ..style = PaintingStyle.fill;
-
-    canvas.drawPath(
-      Path()
-        ..moveTo(0, 0)
-        ..cubicTo(
-          size.width * 0.45,
-          0,
-          size.width * 0.55,
-          size.height * 0.18,
-          0,
-          size.height * 0.28,
-        )
-        ..close(),
-      paintOlive,
-    );
-    // Removed warm sand wave to avoid the orange patch in the top header area.
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

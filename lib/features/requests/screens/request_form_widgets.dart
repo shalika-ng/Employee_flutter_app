@@ -1,22 +1,40 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/somaflow_theme.dart';
+/* ------------------------------ theme colors ---------------------------- */
+
+class RequestFormColors {
+  static const background = Color(0xFFFBF7F0);
+  static const card = Color(0xFFFFFFFF);
+  static const section = Color(0xFFF7F4EC);
+
+  static const primary = Color(0xFF5D6953);
+  static const primaryDark = Color(0xFF495341);
+  static const primaryDeep = Color(0xFF333B2E);
+  static const sageMuted = Color(0xFF848F76);
+  static const sageLight = Color(0xFFD8DEC7);
+  static const sageWash = Color(0xFFEEF2E6);
+
+  static const warmSand = Color(0xFFD9B288);
+  static const sand = Color(0xFFE3BF96);
+  static const terracotta = Color(0xFFC85D44);
+
+  static const text = Color(0xFF1C1917);
+  static const textMuted = Color(0xFF78716C);
+  static const textSubtle = Color(0xFFA8A29E);
+
+  static const border = Color(0xFFEBE4D6);
+  static const borderSubtle = Color(0xFFF7F3EB);
+
+  static const error = Color(0xFFC85D44);
+  static const errorBackground = Color(0xFFFEF1EC);
+  static const errorBorder = Color(0xFFF8D9CE);
+}
 
 /* ------------------------------ formatting ------------------------------ */
 
 const _months = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
 ];
 
 String two(int n) => n.toString().padLeft(2, '0');
@@ -39,12 +57,27 @@ Future<DateTime?> pickDate(
   final now = DateTime.now();
   final firstDate = first ?? DateTime(now.year - 1);
   var start = initial ?? now;
+
   if (start.isBefore(firstDate)) start = firstDate;
+
   return showDatePicker(
     context: context,
     initialDate: start,
     firstDate: firstDate,
     lastDate: DateTime(now.year + 1, 12, 31),
+    builder: (context, child) {
+      return Theme(
+        data: Theme.of(context).copyWith(
+          colorScheme: const ColorScheme.light(
+            primary: RequestFormColors.primary,
+            onPrimary: Colors.white,
+            surface: RequestFormColors.card,
+            onSurface: RequestFormColors.text,
+          ),
+        ),
+        child: child!,
+      );
+    },
   );
 }
 
@@ -55,15 +88,114 @@ Future<TimeOfDay?> pickTime(BuildContext context, {TimeOfDay? initial}) =>
       initialEntryMode: TimePickerEntryMode.input,
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
-        child: child!,
+        child: Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: const ColorScheme.light(
+              primary: RequestFormColors.primary,
+              onPrimary: Colors.white,
+              surface: RequestFormColors.card,
+              onSurface: RequestFormColors.text,
+            ),
+          ),
+          child: child!,
+        ),
       ),
+    );
+
+/* -------------------------------- backdrop ------------------------------ */
+
+/// Cream page + the exact corner shapes used in attendance_screen.dart.
+/// Wrap a screen body with this so the shapes sit behind the cards.
+class RequestBackdrop extends StatelessWidget {
+  final Widget child;
+  const RequestBackdrop({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: RequestFormColors.background,
+      child: Stack(
+        children: [
+          const Positioned.fill(
+            child: IgnorePointer(
+              child: CustomPaint(painter: _SomaflowBackgroundPainter()),
+            ),
+          ),
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+/// Copied 1:1 from attendance_screen.dart (_SomaflowBackgroundPainter).
+class _SomaflowBackgroundPainter extends CustomPainter {
+  const _SomaflowBackgroundPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    Paint fill(Color color) => Paint()..color = color.withValues(alpha: 0.9);
+
+    // Sage corner, top-left
+    canvas.drawPath(
+      Path()
+        ..moveTo(0, 0)
+        ..cubicTo(w * 0.28, h * 0.03, w * 0.2, h * 0.18, 0, h * 0.2)
+        ..close(),
+      fill(RequestFormColors.sageMuted),
+    );
+
+    // Sand curve, top-right
+    canvas.drawPath(
+      Path()
+        ..moveTo(w * 0.62, 0)
+        ..quadraticBezierTo(w * 0.72, h * 0.1, w, h * 0.09)
+        ..lineTo(w, 0)
+        ..close(),
+      fill(RequestFormColors.sand),
+    );
+
+    // Terracotta curve, bottom-right
+    canvas.drawPath(
+      Path()
+        ..moveTo(w * 0.55, h)
+        ..quadraticBezierTo(w * 0.7, h * 0.86, w, h * 0.84)
+        ..lineTo(w, h)
+        ..close(),
+      fill(RequestFormColors.terracotta),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/* ------------------------------- shared card ---------------------------- */
+
+Widget requestCard({required Widget child, Color tint = Colors.white}) =>
+    Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: tint,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: RequestFormColors.border),
+        boxShadow: [
+          BoxShadow(
+            color: RequestFormColors.primaryDeep.withValues(alpha: 0.06),
+            blurRadius: 18,
+            offset: const Offset(0, 7),
+          ),
+        ],
+      ),
+      child: Material(color: Colors.transparent, child: child),
     );
 
 /* ------------------------------- page shell ----------------------------- */
 
 /// Shared page layout for Leave / Permission / Regularization forms.
-/// Mirrors the web pages: back link, badge, title, form card, error banner,
-/// Cancel + Submit actions, and a success state.
 class RequestFormPage extends StatelessWidget {
   final String badge;
   final String title;
@@ -97,37 +229,25 @@ class RequestFormPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: SomaflowTheme.backgroundBottom,
-      body: Stack(
-        children: [
-          Positioned.fill(child: CustomPaint(painter: _BackdropPainter())),
-          SafeArea(
-            child: ListView(
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
-              children: [
-                _backRow(context),
-                const SizedBox(height: 14),
-                Container(
-                  padding: const EdgeInsets.all(18),
-                  decoration: BoxDecoration(
-                    color: SomaflowTheme.surfaceCard,
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: SomaflowTheme.borderLight),
-                    boxShadow: [
-                      BoxShadow(
-                        color: SomaflowTheme.sageDark.withValues(alpha: 0.05),
-                        blurRadius: 16,
-                        offset: const Offset(0, 6),
-                      ),
-                    ],
-                  ),
-                  child: submitted ? _success(context) : _form(context),
-                ),
+      backgroundColor: RequestFormColors.background,
+      body: RequestBackdrop(
+        child: SafeArea(
+          child: ListView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: const EdgeInsets.fromLTRB(18, 22, 18, 32),
+            children: [
+              _backRow(context),
+              const SizedBox(height: 20),
+              if (!submitted) ...[
+                _header(),
+                const SizedBox(height: 20),
               ],
-            ),
+              requestCard(
+                child: submitted ? _success(context) : _form(context),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -141,9 +261,9 @@ class RequestFormPage extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: RequestFormColors.card,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: SomaflowTheme.borderLight),
+              border: Border.all(color: RequestFormColors.border),
             ),
             child: const Row(
               mainAxisSize: MainAxisSize.min,
@@ -151,7 +271,7 @@ class RequestFormPage extends StatelessWidget {
                 Icon(
                   Icons.arrow_back_rounded,
                   size: 14,
-                  color: SomaflowTheme.textCharcoal,
+                  color: RequestFormColors.text,
                 ),
                 SizedBox(width: 6),
                 Text(
@@ -159,7 +279,7 @@ class RequestFormPage extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
-                    color: SomaflowTheme.textCharcoal,
+                    color: RequestFormColors.text,
                   ),
                 ),
               ],
@@ -171,7 +291,59 @@ class RequestFormPage extends StatelessWidget {
           style: const TextStyle(
             fontSize: 10.5,
             fontWeight: FontWeight.w700,
-            color: SomaflowTheme.textSubtle,
+            color: RequestFormColors.textSubtle,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _header() {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 46,
+          height: 46,
+          decoration: BoxDecoration(
+            color: RequestFormColors.primary,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Icon(headerIcon, size: 22, color: Colors.white),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                badge.toUpperCase(),
+                style: const TextStyle(
+                  color: RequestFormColors.primary,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.6,
+                ),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                title,
+                style: const TextStyle(
+                  color: RequestFormColors.text,
+                  fontSize: 29,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.8,
+                ),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                subtitle,
+                style: const TextStyle(
+                  color: RequestFormColors.textMuted,
+                  fontSize: 14,
+                ),
+              ),
+            ],
           ),
         ),
       ],
@@ -182,62 +354,6 @@ class RequestFormPage extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                color: SomaflowTheme.sagePrimary,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(headerIcon, size: 17, color: Colors.white),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    badge.toUpperCase(),
-                    style: const TextStyle(
-                      fontSize: 8.5,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 0.4,
-                      color: SomaflowTheme.sagePrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 1),
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: -0.3,
-                      color: SomaflowTheme.textCharcoal,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                subtitle,
-                textAlign: TextAlign.right,
-                style: const TextStyle(
-                  fontSize: 12.5,
-                  height: 1.35,
-                  color: SomaflowTheme.textMuted,
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        const Divider(height: 1, color: SomaflowTheme.borderLight),
-        const SizedBox(height: 14),
         ...fields.expand((w) => [w, const SizedBox(height: 14)]),
         if (error != null)
           Container(
@@ -245,32 +361,31 @@ class RequestFormPage extends StatelessWidget {
             margin: const EdgeInsets.only(bottom: 14),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
             decoration: BoxDecoration(
-              color: SomaflowTheme.cancelCoralBg,
+              color: RequestFormColors.errorBackground,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFF3D2CC)),
+              border: Border.all(color: RequestFormColors.errorBorder),
             ),
             child: Text(
               error!,
               style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
-                color: SomaflowTheme.cancelCoral,
+                color: RequestFormColors.error,
               ),
             ),
           ),
-        const Divider(height: 1, color: SomaflowTheme.borderSubtle),
+        const Divider(height: 1, color: RequestFormColors.borderSubtle),
         const SizedBox(height: 14),
         Row(
           children: [
             Expanded(
               child: OutlinedButton(
-                onPressed: submitting
-                    ? null
-                    : () => Navigator.of(context).maybePop(),
+                onPressed:
+                    submitting ? null : () => Navigator.of(context).maybePop(),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: SomaflowTheme.textMuted,
-                  side: const BorderSide(color: SomaflowTheme.borderLight),
-                  backgroundColor: Colors.white,
+                  foregroundColor: RequestFormColors.textMuted,
+                  side: const BorderSide(color: RequestFormColors.border),
+                  backgroundColor: RequestFormColors.card,
                   padding: const EdgeInsets.symmetric(vertical: 13),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
@@ -287,7 +402,8 @@ class RequestFormPage extends StatelessWidget {
               child: FilledButton(
                 onPressed: submitting ? null : onSubmit,
                 style: FilledButton.styleFrom(
-                  backgroundColor: SomaflowTheme.sageDeep,
+                  backgroundColor: RequestFormColors.primary,
+                  foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 13),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
@@ -327,33 +443,34 @@ class RequestFormPage extends StatelessWidget {
             width: 64,
             height: 64,
             decoration: BoxDecoration(
-              color: SomaflowTheme.cardTinted,
+              color: RequestFormColors.section,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: SomaflowTheme.sageLight),
+              border: Border.all(color: RequestFormColors.sageLight),
             ),
             child: const Icon(
               Icons.check_rounded,
               size: 32,
-              color: SomaflowTheme.sageDeep,
+              color: RequestFormColors.primary,
             ),
           ),
           const SizedBox(height: 18),
           Text(
             successTag,
             style: const TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 1,
-              color: SomaflowTheme.sagePrimary,
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.6,
+              color: RequestFormColors.primary,
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 5),
           const Text(
             'Request submitted',
             style: TextStyle(
               fontSize: 24,
-              fontWeight: FontWeight.w900,
-              color: SomaflowTheme.textCharcoal,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.5,
+              color: RequestFormColors.text,
             ),
           ),
           const SizedBox(height: 8),
@@ -361,16 +478,17 @@ class RequestFormPage extends StatelessWidget {
             successMessage,
             textAlign: TextAlign.center,
             style: const TextStyle(
-              fontSize: 12.5,
+              fontSize: 13,
               height: 1.5,
-              color: SomaflowTheme.textMuted,
+              color: RequestFormColors.textMuted,
             ),
           ),
           const SizedBox(height: 20),
           FilledButton(
             onPressed: () => Navigator.of(context).maybePop(),
             style: FilledButton.styleFrom(
-              backgroundColor: SomaflowTheme.sageDeep,
+              backgroundColor: RequestFormColors.primary,
+              foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
@@ -397,6 +515,7 @@ class FormLabel extends StatelessWidget {
   final String text;
   final bool required;
   final Widget child;
+
   const FormLabel({
     super.key,
     required this.text,
@@ -415,13 +534,13 @@ class FormLabel extends StatelessWidget {
             style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w800,
-              color: SomaflowTheme.textCharcoal,
+              color: RequestFormColors.text,
             ),
             children: [
               if (required)
                 const TextSpan(
                   text: ' *',
-                  style: TextStyle(color: SomaflowTheme.cancelCoral),
+                  style: TextStyle(color: RequestFormColors.error),
                 ),
             ],
           ),
@@ -436,6 +555,7 @@ class FormLabel extends StatelessWidget {
 class FormSection extends StatelessWidget {
   final String title;
   final Widget child;
+
   const FormSection({super.key, required this.title, required this.child});
 
   @override
@@ -444,9 +564,9 @@ class FormSection extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: SomaflowTheme.cardTinted,
+        color: const Color(0xFFF3F7F0),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: SomaflowTheme.borderLight),
+        border: Border.all(color: RequestFormColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -454,10 +574,10 @@ class FormSection extends StatelessWidget {
           Text(
             title.toUpperCase(),
             style: const TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 0.8,
-              color: SomaflowTheme.sagePrimary,
+              fontSize: 10,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.2,
+              color: RequestFormColors.primary,
             ),
           ),
           const SizedBox(height: 10),
@@ -472,6 +592,7 @@ class SegmentedOption<T> {
   final T value;
   final String title;
   final String subtitle;
+
   const SegmentedOption(this.value, this.title, this.subtitle);
 }
 
@@ -479,6 +600,7 @@ class SegmentedSelector<T> extends StatelessWidget {
   final T selected;
   final List<SegmentedOption<T>> options;
   final ValueChanged<T> onChanged;
+
   const SegmentedSelector({
     super.key,
     required this.selected,
@@ -491,6 +613,7 @@ class SegmentedSelector<T> extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final compact = constraints.maxWidth < 480;
+
         if (compact) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -504,6 +627,7 @@ class SegmentedSelector<T> extends StatelessWidget {
                 .toList(),
           );
         }
+
         return Row(
           children: options
               .map(
@@ -522,17 +646,18 @@ class SegmentedSelector<T> extends StatelessWidget {
 
   Widget _tile(SegmentedOption<T> option) {
     final isSelected = option.value == selected;
+
     return GestureDetector(
       onTap: () => onChanged(option.value),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
-          color: isSelected ? SomaflowTheme.sagePrimary : Colors.white,
+          color: isSelected ? RequestFormColors.primary : RequestFormColors.card,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color: isSelected
-                ? SomaflowTheme.sagePrimary
-                : SomaflowTheme.borderLight,
+                ? RequestFormColors.primary
+                : RequestFormColors.border,
           ),
         ),
         child: Column(
@@ -543,7 +668,7 @@ class SegmentedSelector<T> extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w900,
-                color: isSelected ? Colors.white : SomaflowTheme.textCharcoal,
+                color: isSelected ? Colors.white : RequestFormColors.text,
               ),
             ),
             const SizedBox(height: 2),
@@ -553,7 +678,7 @@ class SegmentedSelector<T> extends StatelessWidget {
                 fontSize: 11.5,
                 color: isSelected
                     ? Colors.white.withValues(alpha: 0.92)
-                    : SomaflowTheme.textMuted,
+                    : RequestFormColors.textMuted,
               ),
             ),
           ],
@@ -565,6 +690,7 @@ class SegmentedSelector<T> extends StatelessWidget {
 
 class AttachmentPlaceholder extends StatelessWidget {
   final String helper;
+
   const AttachmentPlaceholder({super.key, required this.helper});
 
   @override
@@ -573,9 +699,9 @@ class AttachmentPlaceholder extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: RequestFormColors.card,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: SomaflowTheme.borderLight),
+        border: Border.all(color: RequestFormColors.border),
       ),
       child: Column(
         children: [
@@ -583,12 +709,12 @@ class AttachmentPlaceholder extends StatelessWidget {
             width: 36,
             height: 36,
             decoration: BoxDecoration(
-              color: SomaflowTheme.cardTinted,
+              color: RequestFormColors.sageWash,
               borderRadius: BorderRadius.circular(12),
             ),
             child: const Icon(
               Icons.attach_file_rounded,
-              color: SomaflowTheme.sagePrimary,
+              color: RequestFormColors.primary,
               size: 18,
             ),
           ),
@@ -598,7 +724,7 @@ class AttachmentPlaceholder extends StatelessWidget {
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w800,
-              color: SomaflowTheme.textCharcoal,
+              color: RequestFormColors.text,
             ),
           ),
           const SizedBox(height: 3),
@@ -607,7 +733,7 @@ class AttachmentPlaceholder extends StatelessWidget {
             textAlign: TextAlign.center,
             style: const TextStyle(
               fontSize: 11.5,
-              color: SomaflowTheme.textMuted,
+              color: RequestFormColors.textMuted,
             ),
           ),
         ],
@@ -617,10 +743,10 @@ class AttachmentPlaceholder extends StatelessWidget {
 }
 
 BoxDecoration _fieldBox() => BoxDecoration(
-  color: Colors.white,
-  borderRadius: BorderRadius.circular(16),
-  border: Border.all(color: SomaflowTheme.borderLight),
-);
+      color: RequestFormColors.card,
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: RequestFormColors.border),
+    );
 
 /// Tappable field used for dates and times.
 class PickerField extends StatelessWidget {
@@ -628,6 +754,7 @@ class PickerField extends StatelessWidget {
   final String placeholder;
   final IconData icon;
   final VoidCallback onTap;
+
   const PickerField({
     super.key,
     required this.value,
@@ -651,15 +778,16 @@ class PickerField extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 12.5,
-                  fontWeight: value == null ? FontWeight.w500 : FontWeight.w800,
+                  fontWeight:
+                      value == null ? FontWeight.w500 : FontWeight.w800,
                   color: value == null
-                      ? SomaflowTheme.textSubtle
-                      : SomaflowTheme.textCharcoal,
+                      ? RequestFormColors.textSubtle
+                      : RequestFormColors.text,
                 ),
               ),
             ),
             const SizedBox(width: 10),
-            Icon(icon, size: 16, color: SomaflowTheme.sagePrimary),
+            Icon(icon, size: 16, color: RequestFormColors.primary),
           ],
         ),
       ),
@@ -672,6 +800,7 @@ class AppDropdown<T> extends StatelessWidget {
   final String? hint;
   final Map<T, String> items;
   final ValueChanged<T?> onChanged;
+
   const AppDropdown({
     super.key,
     required this.value,
@@ -693,21 +822,25 @@ class AppDropdown<T> extends StatelessWidget {
             hint ?? 'Select',
             style: const TextStyle(
               fontSize: 12.5,
-              color: SomaflowTheme.textSubtle,
+              color: RequestFormColors.textSubtle,
             ),
           ),
           icon: const Icon(
             Icons.keyboard_arrow_down_rounded,
-            color: SomaflowTheme.textMuted,
+            color: RequestFormColors.textMuted,
           ),
           style: const TextStyle(
             fontSize: 12.5,
             fontWeight: FontWeight.w800,
-            color: SomaflowTheme.textCharcoal,
+            color: RequestFormColors.text,
           ),
+          dropdownColor: RequestFormColors.card,
           items: items.entries
               .map(
-                (e) => DropdownMenuItem<T>(value: e.key, child: Text(e.value)),
+                (e) => DropdownMenuItem<T>(
+                  value: e.key,
+                  child: Text(e.value),
+                ),
               )
               .toList(),
           onChanged: onChanged,
@@ -721,6 +854,7 @@ class ReasonField extends StatelessWidget {
   final TextEditingController controller;
   final String hint;
   final int lines;
+
   const ReasonField({
     super.key,
     required this.controller,
@@ -730,10 +864,11 @@ class ReasonField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    OutlineInputBorder border(Color c) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(16),
-      borderSide: BorderSide(color: c),
-    );
+    OutlineInputBorder border(Color color) => OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: color),
+        );
+
     return TextField(
       controller: controller,
       maxLines: lines,
@@ -742,65 +877,21 @@ class ReasonField extends StatelessWidget {
       style: const TextStyle(
         fontSize: 12.5,
         fontWeight: FontWeight.w700,
-        color: SomaflowTheme.textCharcoal,
+        color: RequestFormColors.text,
       ),
       decoration: InputDecoration(
         hintText: hint,
         hintStyle: const TextStyle(
           fontSize: 12.5,
-          color: SomaflowTheme.textSubtle,
+          color: RequestFormColors.textSubtle,
         ),
         filled: true,
-        fillColor: Colors.white,
+        fillColor: RequestFormColors.card,
         contentPadding: const EdgeInsets.all(14),
-        enabledBorder: border(SomaflowTheme.borderLight),
-        focusedBorder: border(SomaflowTheme.sageDeep),
-        border: border(SomaflowTheme.borderLight),
+        enabledBorder: border(RequestFormColors.border),
+        focusedBorder: border(RequestFormColors.primary),
+        border: border(RequestFormColors.border),
       ),
     );
   }
-}
-
-/* -------------------------------- backdrop ------------------------------ */
-
-class _BackdropPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final sage = Paint()
-      ..color = SomaflowTheme.sageMuted.withValues(alpha: 0.16);
-    final sand = Paint()
-      ..color = SomaflowTheme.warmSand.withValues(alpha: 0.14);
-    canvas.drawPath(
-      Path()
-        ..moveTo(0, 0)
-        ..cubicTo(
-          size.width * 0.45,
-          0,
-          size.width * 0.55,
-          size.height * 0.18,
-          0,
-          size.height * 0.28,
-        )
-        ..close(),
-      sage,
-    );
-    canvas.drawPath(
-      Path()
-        ..moveTo(size.width * 0.5, 0)
-        ..cubicTo(
-          size.width * 0.75,
-          size.height * 0.08,
-          size.width,
-          size.height * 0.04,
-          size.width,
-          size.height * 0.20,
-        )
-        ..lineTo(size.width, 0)
-        ..close(),
-      sand,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
