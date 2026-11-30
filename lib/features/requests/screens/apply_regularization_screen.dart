@@ -8,7 +8,7 @@ import 'request_form_widgets.dart';
 
 /// Flutter version of the web "Regularize a punch" page.
 /// Timestamps are sent exactly like the web app:
-///   claimed_in / claimed_out = "<work_date>T<HH:mm>:00+05:30" (IST).
+///   claimed_in / claimed_out = `<work_date>T<HH:mm>:00+05:30` (IST).
 class ApplyRegularizationScreen extends StatefulWidget {
   final DateTime? initialDate;
 
@@ -27,12 +27,6 @@ class ApplyRegularizationScreen extends StatefulWidget {
 }
 
 class _ApplyRegularizationScreenState extends State<ApplyRegularizationScreen> {
-  static const _types = {
-    'MISSED_IN': 'Missed check-in only',
-    'MISSED_OUT': 'Missed check-out only',
-    'BOTH': 'Both check-in and check-out',
-  };
-
   final _reason = TextEditingController();
   DateTime? _workDate;
   late String _type;
@@ -71,8 +65,10 @@ class _ApplyRegularizationScreenState extends State<ApplyRegularizationScreen> {
         reason.isEmpty ||
         (_needsIn && _claimedIn == null) ||
         (_needsOut && _claimedOut == null)) {
-      return setState(() => _error =
-          'Please complete the work date, required punch times, and reason.');
+      return setState(
+        () => _error =
+            'Please complete the work date, required punch times, and reason.',
+      );
     }
 
     setState(() {
@@ -109,69 +105,112 @@ class _ApplyRegularizationScreenState extends State<ApplyRegularizationScreen> {
     return RequestFormPage(
       badge: 'Attendance Regularization',
       title: 'Regularize a punch',
-      subtitle:
-          'Select the work date and missing punches. Timestamps will be formatted in India Standard Time (IST, UTC+05:30).',
+      subtitle: 'Select the work date and missing punches. Timestamps will be formatted in India Standard Time (IST, UTC+05:30).',
       stepLabel: 'Step 1 of 1 · Attendance Correction',
       successTag: 'CORRECTION RECORD SUBMITTED',
-      successMessage:
-          'Your regularization request has been submitted for approval. You can return to your request history.',
+      successMessage: 'Your regularization request has been submitted for approval. You can return to your request history.',
+      headerIcon: Icons.fingerprint_rounded,
       submitted: _submitted,
       submitting: _submitting,
       error: _error,
       onSubmit: _submit,
       fields: [
-        FormLabel(
-          text: 'Work date',
-          child: PickerField(
-            value: _workDate == null ? null : displayDate(_workDate!),
-            placeholder: 'Select date',
-            icon: Icons.calendar_today_rounded,
-            onTap: () async {
-              final d = await pickDate(context, initial: _workDate);
-              if (d != null) setState(() => _workDate = d);
-            },
+        FormSection(
+          title: 'Missing punch type',
+          child: SegmentedSelector<String>(
+            selected: _type,
+            options: const [
+              SegmentedOption(
+                'MISSED_IN',
+                'Missed check-in',
+                'Only the IN punch',
+              ),
+              SegmentedOption(
+                'MISSED_OUT',
+                'Missed check-out',
+                'Only the OUT punch',
+              ),
+              SegmentedOption('BOTH', 'Both punches', 'Check-in and check-out'),
+            ],
+            onChanged: (v) => setState(() => _type = v),
           ),
         ),
-        FormLabel(
-          text: 'Missing punch type',
-          child: AppDropdown<String>(
-            value: _type,
-            items: _types,
-            onChanged: (v) => setState(() => _type = v ?? _type),
+        FormSection(
+          title: 'Date & Punch times',
+          child: Column(
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: FormLabel(
+                      text: 'Work date',
+                      child: PickerField(
+                        value: _workDate == null
+                            ? null
+                            : displayDate(_workDate!),
+                        placeholder: 'Select date',
+                        icon: Icons.calendar_today_rounded,
+                        onTap: () async {
+                          final d = await pickDate(context, initial: _workDate);
+                          if (d != null) setState(() => _workDate = d);
+                        },
+                      ),
+                    ),
+                  ),
+                  if (_needsIn) ...[
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: FormLabel(
+                        text: 'Claimed check-in time',
+                        child: PickerField(
+                          value: _claimedIn?.format(context),
+                          placeholder: 'Select time',
+                          icon: Icons.login_rounded,
+                          onTap: () async {
+                            final t = await pickTime(
+                              context,
+                              initial: _claimedIn,
+                            );
+                            if (t != null) setState(() => _claimedIn = t);
+                          },
+                        ),
+                      ),
+                    ),
+                  ],
+                  if (_needsOut) ...[
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: FormLabel(
+                        text: 'Claimed check-out time',
+                        child: PickerField(
+                          value: _claimedOut?.format(context),
+                          placeholder: 'Select time',
+                          icon: Icons.logout_rounded,
+                          onTap: () async {
+                            final t = await pickTime(
+                              context,
+                              initial: _claimedOut,
+                            );
+                            if (t != null) setState(() => _claimedOut = t);
+                          },
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ],
           ),
         ),
-        if (_needsIn)
-          FormLabel(
-            text: 'Claimed check-in time',
-            child: PickerField(
-              value: _claimedIn?.format(context),
-              placeholder: 'Select time',
-              icon: Icons.login_rounded,
-              onTap: () async {
-                final t = await pickTime(context, initial: _claimedIn);
-                if (t != null) setState(() => _claimedIn = t);
-              },
+        FormSection(
+          title: 'Details',
+          child: FormLabel(
+            text: 'Reason for correction',
+            child: ReasonField(
+              controller: _reason,
+              hint: 'Explain why the punch was missed (e.g. biometric reader failure, client location visit, badge lost)...',
             ),
-          ),
-        if (_needsOut)
-          FormLabel(
-            text: 'Claimed check-out time',
-            child: PickerField(
-              value: _claimedOut?.format(context),
-              placeholder: 'Select time',
-              icon: Icons.logout_rounded,
-              onTap: () async {
-                final t = await pickTime(context, initial: _claimedOut);
-                if (t != null) setState(() => _claimedOut = t);
-              },
-            ),
-          ),
-        FormLabel(
-          text: 'Reason for correction',
-          child: ReasonField(
-            controller: _reason,
-            hint:
-                'Explain why the punch was missed (e.g. biometric reader failure, client location visit, badge lost)...',
           ),
         ),
       ],

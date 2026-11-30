@@ -7,6 +7,8 @@ import '../../../app/theme/app_theme.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/widgets/modern_curved_bottom_nav.dart';
 import '../../../redux/app_state.dart';
+import '../../requests/models/request_models.dart' show RequestMonthFilter;
+import '../../requests/redux/request_actions.dart';
 import '../services/attendance_request_service.dart';
 // SomaflowTheme (sage green & warm parchment tokens) lives in the attendance screen.
 import 'attendance_screen.dart' show SomaflowTheme;
@@ -74,6 +76,9 @@ class _AttendanceRequestFormScreenState
   AttendanceRequestReceipt? _submittedRequest;
   bool _requestCancelled = false;
   bool _isBusy = false;
+
+  bool get _canCancelSubmittedRequest =>
+      widget.type != AttendanceRequestType.regularization;
 
   @override
   void initState() {
@@ -948,6 +953,7 @@ class _AttendanceRequestFormScreenState
   Widget _buildBottomBar() {
     final requestSubmitted = _submittedRequest != null;
     final requestCancelled = _requestCancelled;
+    final canCancel = _canCancelSubmittedRequest;
     return SafeArea(
       top: false,
       bottom: widget.onNavigate == null,
@@ -990,12 +996,16 @@ class _AttendanceRequestFormScreenState
                     child: FilledButton(
                       onPressed: _isBusy
                           ? null
-                          : requestSubmitted
+                          : requestSubmitted && canCancel
                           ? _confirmCancelRequest
+                          : requestSubmitted
+                          ? () => Navigator.of(context).pop()
                           : _submit,
                       style: _primaryButtonStyle(
                         color: requestSubmitted
-                            ? SomaflowTheme.absentCoral
+                            ? (canCancel
+                                ? SomaflowTheme.absentCoral
+                                : SomaflowTheme.sagePrimary)
                             : SomaflowTheme.sagePrimary,
                       ),
                       child: _isBusy
@@ -1009,7 +1019,7 @@ class _AttendanceRequestFormScreenState
                             )
                           : Text(
                               requestSubmitted
-                                  ? 'Cancel request'
+                                  ? (canCancel ? 'Cancel request' : 'Done')
                                   : 'Submit request',
                             ),
                     ),
@@ -1092,12 +1102,19 @@ class _AttendanceRequestFormScreenState
     return showTimePicker(
       context: context,
       initialTime: initialTime,
+      initialEntryMode: TimePickerEntryMode.input,
       builder: (context, child) => Theme(
         data: Theme.of(context).copyWith(
-          colorScheme: Theme.of(context).colorScheme
-              .copyWith(primary: SomaflowTheme.sagePrimary),
+          colorScheme: Theme.of(context).colorScheme.copyWith(
+            primary: SomaflowTheme.sagePrimary,
+          ),
         ),
-        child: child!,
+        child: MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            alwaysUse24HourFormat: true,
+          ),
+          child: child!,
+        ),
       ),
     );
   }
@@ -1130,8 +1147,6 @@ class _AttendanceRequestFormScreenState
         _showMessage('Select a date and at least one corrected punch time.');
         return;
       }
-      _showMessage('Regularization submission is not connected yet.');
-      return;
     }
     if (!_formKey.currentState!.validate()) return;
 
@@ -1143,22 +1158,37 @@ class _AttendanceRequestFormScreenState
 
     setState(() => _isBusy = true);
     try {
-      final receipt = widget.type == AttendanceRequestType.leave
-          ? await _requestService.applyLeave(
-              fromDate: _apiDate(_requestDate!),
-              toDate: _apiDate(_toDate!),
-              reason: _reasonController.text.trim(),
-              token: token,
-            )
-          : await _requestService.applyPermission(
-              date: _apiDate(_requestDate!),
-              startTime: _apiTime(_permissionStartTime!),
-              minutes: int.parse(_permissionMinutesController.text.trim()),
-              reason: _reasonController.text.trim(),
-              token: token,
-            );
+      final receipt = await switch (widget.type) {
+        AttendanceRequestType.leave => _requestService.applyLeave(
+            fromDate: _apiDate(_requestDate!),
+            toDate: _apiDate(_toDate!),
+            reason: _reasonController.text.trim(),
+            token: token,
+          ),
+        AttendanceRequestType.permission => _requestService.applyPermission(
+            date: _apiDate(_requestDate!),
+            startTime: _apiTime(_permissionStartTime!),
+            minutes: int.parse(_permissionMinutesController.text.trim()),
+            reason: _reasonController.text.trim(),
+            token: token,
+          ),
+        AttendanceRequestType.regularization =>
+          _requestService.applyRegularization(
+            workDate: _apiDate(_requestDate!),
+            type: _regularizationType(),
+            claimedIn: _correctedIn == null
+                ? null
+                : '${_apiDate(_requestDate!)}T${_apiTime(_correctedIn!)}:00+05:30',
+            claimedOut: _correctedOut == null
+                ? null
+                : '${_apiDate(_requestDate!)}T${_apiTime(_correctedOut!)}:00+05:30',
+            reason: _reasonController.text.trim(),
+            token: token,
+          ),
+      };
       if (!mounted) return;
       setState(() => _submittedRequest = receipt);
+      _refreshRequestData();
       _showMessage(receipt.message);
     } on ApiException catch (error) {
       if (mounted) _showMessage(error.message);
@@ -1169,7 +1199,12 @@ class _AttendanceRequestFormScreenState
 
   Future<void> _confirmCancelRequest() async {
     final request = _submittedRequest;
-    if (request == null || _requestCancelled || _isBusy) return;
+    if (request == null ||
+        _requestCancelled ||
+        _isBusy ||
+        !_canCancelSubmittedRequest) {
+      return;
+    }
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -1244,6 +1279,25 @@ class _AttendanceRequestFormScreenState
   String _apiTime(TimeOfDay time) =>
       '${time.hour.toString().padLeft(2, '0')}:'
       '${time.minute.toString().padLeft(2, '0')}';
+
+  String _regularizationType() {
+    if (_correctedIn != null && _correctedOut != null) return 'BOTH';
+    if (_correctedIn != null) return 'MISSED_IN';
+    return 'MISSED_OUT';
+  }
+
+  void _refreshRequestData() {
+    final requestDate = _requestDate ?? DateTime.now();
+    final filter = RequestMonthFilter(
+      month: requestDate.month,
+      year: requestDate.year,
+    );
+    final store = StoreProvider.of<AppState>(context, listen: false);
+    store.dispatch(FetchLeaveRequestsAction(filter));
+    store.dispatch(FetchPermissionRequestsAction(filter));
+    store.dispatch(FetchRegularizationRequestsAction(filter));
+    store.dispatch(FetchPermissionBalanceAction());
+  }
 
   void _showMessage(String message) {
     ScaffoldMessenger.of(context).showSnackBar(

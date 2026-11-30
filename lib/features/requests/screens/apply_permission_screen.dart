@@ -10,6 +10,12 @@ import 'request_form_widgets.dart';
 /// Flutter version of the web "Request permission" page.
 /// Sent to the API: perm_date, start_time (HH:mm), minutes (end - start), reason.
 /// Session type and permission count are UI-only, same as the web page.
+///
+/// Layout (same pattern as the Apply for leave screen):
+///  - Session:        In / Out tiles in one row, then the count dropdown
+///  - Date & Time:    Permission date, then Start | End in one row,
+///                    then the total-time summary
+///  - Details:        Reason, then Attachment (stacked)
 class ApplyPermissionScreen extends StatefulWidget {
   final DateTime? initialDate;
   const ApplyPermissionScreen({super.key, this.initialDate});
@@ -19,16 +25,15 @@ class ApplyPermissionScreen extends StatefulWidget {
 }
 
 class _ApplyPermissionScreenState extends State<ApplyPermissionScreen> {
-  static const _sessions = {
-    'IN': 'In (Morning / Late Arrival)',
-    'OUT': 'Out (Evening / Early Departure)',
-  };
   static const _counts = {
     1: '1 Slot',
     2: '2 Slots',
     3: '3 Slots',
     4: '4 Slots',
   };
+
+  /// Single spacing value used between fields inside a section.
+  static const double _gap = 14;
 
   final _reason = TextEditingController();
   DateTime? _date;
@@ -53,10 +58,39 @@ class _ApplyPermissionScreenState extends State<ApplyPermissionScreen> {
     super.dispose();
   }
 
+  // ───────────────────────── helpers ─────────────────────────
+
   int get _minutes {
     if (_start == null || _end == null) return 0;
     return (_end!.hour * 60 + _end!.minute) -
         (_start!.hour * 60 + _start!.minute);
+  }
+
+  Future<void> _pickDate() async {
+    final d = await pickDate(context, initial: _date);
+    if (d == null) return;
+    setState(() {
+      _error = null;
+      _date = d;
+    });
+  }
+
+  Future<void> _pickStart() async {
+    final t = await pickTime(context, initial: _start);
+    if (t == null) return;
+    setState(() {
+      _error = null;
+      _start = t;
+    });
+  }
+
+  Future<void> _pickEnd() async {
+    final t = await pickTime(context, initial: _end ?? _start);
+    if (t == null) return;
+    setState(() {
+      _error = null;
+      _end = t;
+    });
   }
 
   void _submit() {
@@ -68,12 +102,13 @@ class _ApplyPermissionScreenState extends State<ApplyPermissionScreen> {
     if (_start == null || _end == null) {
       return setState(() => _error = 'Please select the start and end times.');
     }
-    if (reason.isEmpty) {
-      return setState(
-          () => _error = 'Please enter a reason for your permission request.');
-    }
     if (_minutes <= 0) {
       return setState(() => _error = 'End time must be later than start time.');
+    }
+    if (reason.isEmpty) {
+      return setState(
+        () => _error = 'Please enter a reason for your permission request.',
+      );
     }
 
     setState(() {
@@ -104,53 +139,44 @@ class _ApplyPermissionScreenState extends State<ApplyPermissionScreen> {
     );
   }
 
+  // ───────────────────────── build ─────────────────────────
+
   @override
   Widget build(BuildContext context) {
     final m = _minutes;
     return RequestFormPage(
-      badge: 'Short Leave / Permission',
+      badge: 'Short L Permission',
       title: 'Request permission',
-      subtitle:
-          'Specify the date, exact time duration, and reason for your scheduled out-of-office slot.',
-      stepLabel: 'Step 1 of 1 · Short Time Permission',
+      subtitle: '',
+      stepLabel: '',
       successTag: 'PERMISSION REQUEST PROCESSED',
       successMessage:
           'Your short time permission request has been submitted successfully. Your reporting manager will review it shortly.',
+      headerIcon: Icons.access_time_rounded,
       submitted: _submitted,
       submitting: _submitting,
       error: _error,
       onSubmit: _submit,
       fields: [
-        FormLabel(
-          text: 'Permission date',
-          child: PickerField(
-            value: _date == null ? null : displayDate(_date!),
-            placeholder: 'Select date',
-            icon: Icons.calendar_today_rounded,
-            onTap: () async {
-              final d = await pickDate(context, initial: _date);
-              if (d != null) setState(() => _date = d);
-            },
-          ),
-        ),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              flex: 5,
-              child: FormLabel(
-                text: 'Session type',
-                child: AppDropdown<String>(
-                  value: _session,
-                  items: const {'IN': 'In', 'OUT': 'Out'},
-                  onChanged: (v) => setState(() => _session = v ?? _session),
-                ),
+        // 1 ─ Session: In / Out tiles in one row, then the count dropdown
+        FormSection(
+          title: 'Session',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _SessionRow(
+                selected: _session,
+                options: const [
+                  _SessionOption('IN', 'In', Icons.login_rounded),
+                  _SessionOption('OUT', 'Out', Icons.logout_rounded),
+                ],
+                onChanged: (v) => setState(() {
+                  _error = null;
+                  _session = v;
+                }),
               ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              flex: 5,
-              child: FormLabel(
+              const SizedBox(height: _gap),
+              FormLabel(
                 text: 'Permission count',
                 child: AppDropdown<int>(
                   value: _count,
@@ -158,84 +184,211 @@ class _ApplyPermissionScreenState extends State<ApplyPermissionScreen> {
                   onChanged: (v) => setState(() => _count = v ?? _count),
                 ),
               ),
-            ),
-          ],
-        ),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: FormLabel(
-                text: 'Start time',
-                child: PickerField(
-                  value: _start?.format(context),
-                  placeholder: 'Select time',
-                  icon: Icons.access_time_rounded,
-                  onTap: () async {
-                    final t = await pickTime(context, initial: _start);
-                    if (t != null) setState(() => _start = t);
-                  },
-                ),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: FormLabel(
-                text: 'End time',
-                child: PickerField(
-                  value: _end?.format(context),
-                  placeholder: 'Select time',
-                  icon: Icons.access_time_filled_rounded,
-                  onTap: () async {
-                    final t = await pickTime(context, initial: _end ?? _start);
-                    if (t != null) setState(() => _end = t);
-                  },
-                ),
-              ),
-            ),
-          ],
-        ),
-        // Live duration pill (same as web "Calculated duration")
-        FormLabel(
-          text: 'Calculated duration',
-          required: false,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-            decoration: BoxDecoration(
-              color: SomaflowTheme.cardTinted,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: SomaflowTheme.sageLight),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text('Total Time',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                      color: SomaflowTheme.sagePrimary,
-                    )),
-                Text(
-                  m > 0 ? '$m mins (${(m / 60).toStringAsFixed(1)} hrs)' : '—',
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w900,
-                    color: SomaflowTheme.sageDeep,
-                  ),
-                ),
-              ],
-            ),
+            ],
           ),
         ),
-        FormLabel(
-          text: 'Reason',
-          child: ReasonField(
-            controller: _reason,
-            hint:
-                'Enter the specific reason for requesting this permission slot...',
+
+        // 2 ─ Date & Time: date, then Start | End, then total time
+        FormSection(
+          title: 'Date & Time',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              FormLabel(
+                text: 'Permission date',
+                child: PickerField(
+                  value: _date == null ? null : displayDate(_date!),
+                  placeholder: 'Select date',
+                  icon: Icons.calendar_today_rounded,
+                  onTap: _pickDate,
+                ),
+              ),
+              const SizedBox(height: _gap),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: FormLabel(
+                      text: 'Start time',
+                      child: PickerField(
+                        value: _start?.format(context),
+                        placeholder: 'Select time',
+                        icon: Icons.access_time_rounded,
+                        onTap: _pickStart,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FormLabel(
+                      text: 'End time',
+                      child: PickerField(
+                        value: _end?.format(context),
+                        placeholder: 'Select time',
+                        icon: Icons.access_time_filled_rounded,
+                        onTap: _pickEnd,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              if (m > 0) ...[
+                const SizedBox(height: 10),
+                _DurationChip(
+                  label:
+                      'Total: $m mins (${(m / 60).toStringAsFixed(1)} hrs)',
+                ),
+              ],
+            ],
+          ),
+        ),
+
+        // 3 ─ Details: Reason, then Attachment
+        FormSection(
+          title: 'Details',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              FormLabel(
+                text: 'Reason',
+                child: ReasonField(
+                  controller: _reason,
+                  lines: 5,
+                  hint:
+                      'Enter the specific reason for requesting this permission slot...',
+                ),
+              ),
+              const SizedBox(height: _gap),
+              const FormLabel(
+                text: 'Attachment (optional)',
+                required: false,
+                child: AttachmentPlaceholder(
+                  helper: 'No file chosen (PDF, PNG, JPG up to 10MB)',
+                ),
+              ),
+            ],
           ),
         ),
       ],
+    );
+  }
+}
+
+/* ───────────────────── session tiles (one row) ───────────────────── */
+
+class _SessionOption {
+  final String value;
+  final String title;
+  final IconData? icon;
+  const _SessionOption(this.value, this.title, [this.icon]);
+}
+
+/// Equal-width tiles in a single row. Height (48) and corner radius (16)
+/// match the dropdown / date fields so every control lines up.
+class _SessionRow extends StatelessWidget {
+  final String selected;
+  final List<_SessionOption> options;
+  final ValueChanged<String> onChanged;
+
+  const _SessionRow({
+    required this.selected,
+    required this.options,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        for (var i = 0; i < options.length; i++) ...[
+          if (i > 0) const SizedBox(width: 10),
+          Expanded(child: _tile(options[i])),
+        ],
+      ],
+    );
+  }
+
+  Widget _tile(_SessionOption o) {
+    final isSelected = o.value == selected;
+    final fg = isSelected ? Colors.white : SomaflowTheme.textCharcoal;
+    return GestureDetector(
+      onTap: () => onChanged(o.value),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        height: 48,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: isSelected ? SomaflowTheme.sagePrimary : Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: isSelected
+                ? SomaflowTheme.sagePrimary
+                : SomaflowTheme.borderLight,
+          ),
+        ),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (o.icon != null) ...[
+                Icon(o.icon, size: 17, color: fg),
+                const SizedBox(width: 8),
+              ],
+              Text(
+                o.title,
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w900,
+                  color: fg,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/* ───────────────────── total-time summary ───────────────────── */
+
+class _DurationChip extends StatelessWidget {
+  final String label;
+  const _DurationChip({required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: SomaflowTheme.sageLight),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.timelapse_rounded,
+            size: 16,
+            color: SomaflowTheme.sagePrimary,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              label,
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w800,
+                color: SomaflowTheme.sageDeep,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

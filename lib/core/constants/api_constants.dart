@@ -18,6 +18,13 @@ class ApiConstants {
   static const String myDashboardEndpoint = '/employees/me/dashboard';
   static const String myBirthdayCalendarEndpoint =
       '/notifications/me/birthdays';
+  static const String myNotificationsEndpoint =
+      '/notifications/me/get-notifications';
+  static const String myNotificationsUnreadCountEndpoint =
+      '/notifications/me/unread-count';
+  static const String myNotificationsReadAllEndpoint =
+      '/notifications/me/read-all';
+  static const String myNotificationsReadPrefix = '/notifications/me/';
   static const String myCalendarEndpoint = '/employees/me/calendar';
   static const String myPayslipsEndpoint = '/payroll/payslips/me';
 

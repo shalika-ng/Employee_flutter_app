@@ -53,6 +53,28 @@ class AttendanceRequestService {
     return _receipt(response, requestKey: 'permission_request');
   }
 
+  Future<AttendanceRequestReceipt> applyRegularization({
+    required String workDate,
+    required String type,
+    required String? claimedIn,
+    required String? claimedOut,
+    required String reason,
+    required String token,
+  }) async {
+    final response = await _apiClient.post(
+      '/regularization/me/apply',
+      body: {
+        'work_date': workDate,
+        'type': type,
+        'claimed_in': claimedIn,
+        'claimed_out': claimedOut,
+        'reason': reason,
+      },
+      token: token,
+    );
+    return _receipt(response, requestKey: 'regularization_request');
+  }
+
   Future<String> cancelPermission({
     required String id,
     required String token,

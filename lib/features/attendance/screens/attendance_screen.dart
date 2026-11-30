@@ -7,44 +7,47 @@ import '../redux/attendance_actions.dart';
 import '../redux/attendance_state.dart';
 import 'attendance_request_form_screen.dart';
 
-/// Somaflow Sage Green & Warm Parchment Design System Tokens
+/// Same colour values as the home screen and web dashboard.
 class SomaflowTheme {
   // Brand Sage Greens
-  static const Color sagePrimary = Color(0xFF6B8268);
-  static const Color sageDeep = Color(0xFF51644F);
-  static const Color sageDark = Color(0xFF384736);
-  static const Color sageMuted = Color(0xFF869984);
-  static const Color sageLight = Color(0xFFD6E0D3);
-  static const Color sageWash = Color(0xFFEAF0E8);
+  static const Color sagePrimary = Color(0xFF5D6953);
+  static const Color sageDeep = Color(0xFF495341);
+  static const Color sageDark = Color(0xFF333B2E);
+  static const Color sageMuted = Color(0xFF848F76);
+  static const Color sageLight = Color(0xFFD8DEC7);
+  static const Color sageWash = Color(0xFFF6F8F3);
 
   // Backgrounds & Surfaces
-  static const Color backgroundTop = Color(0xFFBACAB7);
-  static const Color backgroundBottom = Color(0xFFF3EFE9);
-  static const Color surfaceCard = Color(0xF8FFFFFF);
+  static const Color backgroundTop = Color(0xFFFBF7F0);
+  static const Color backgroundBottom = Color(0xFFFBF7F0);
+  static const Color surfaceCard = Color(0xFFFFFFFF);
   static const Color surfaceContainerLow = Color(0xFFFCFAF7);
-  static const Color surfaceContainer = Color(0xFFEFF4ED);
-  static const Color chipBackground = Color(0xFFEFF4ED);
-  static const Color borderLight = Color(0xFFD6DDD4);
-  static const Color borderSubtle = Color(0xFFE6ECE4);
-  static const Color warmSand = Color(0xFFD8C7B5);
+  static const Color surfaceContainer = Color(0xFFF7F4EC);
+  static const Color chipBackground = Color(0xFFF7F4EC);
+  static const Color borderLight = Color(0xFFEBE4D6);
+  static const Color borderSubtle = Color(0xFFF7F3EB);
+  static const Color warmSand = Color(0xFFD9B288);
+  static const Color sand = Color(0xFFE3BF96);
+  static const Color terracotta = Color(0xFFC85D44);
+  static const Color sageSoftText = Color(0xFFB1BFA6);
 
   // Status & Telemetry Accents
-  static const Color statusGreen = Color(0xFF388E3C);
-  static const Color statusGreenBg = Color(0xFFE8F5E9);
-  static const Color statusGreenBorder = Color(0xFFC8E6C9);
+  static const Color statusGreen = Color(0xFF495341);
+  static const Color statusGreenBg = Color(0xFFF6F8F3);
+  static const Color statusGreenBorder = Color(0xFFBFD0B5);
 
-  static const Color absentCoral = Color(0xFFC25D4E);
-  static const Color absentBg = Color(0xFFFDF0ED);
-  static const Color absentBorder = Color(0xFFF3D2CC);
+  static const Color absentCoral = Color(0xFFC85D44);
+  static const Color absentBg = Color(0xFFFEF1EC);
+  static const Color absentBorder = Color(0xFFF8D9CE);
 
-  static const Color halfDayAmber = Color(0xFF9E7B3B);
-  static const Color halfDayBg = Color(0xFFFAF4E8);
-  static const Color halfDayBorder = Color(0xFFF2E6CE);
+  static const Color halfDayAmber = Color(0xFF9B6A38);
+  static const Color halfDayBg = Color(0xFFFDF8F0);
+  static const Color halfDayBorder = Color(0xFFF0E3D2);
 
   // Typography (Charcoal & Muted Sage)
-  static const Color textCharcoal = Color(0xFF2C352B);
-  static const Color textMuted = Color(0xFF687467);
-  static const Color textSubtle = Color(0xFF8E9B8D);
+  static const Color textCharcoal = Color(0xFF1C1917);
+  static const Color textMuted = Color(0xFF78716C);
+  static const Color textSubtle = Color(0xFFA8A29E);
 }
 
 class AttendanceScreen extends StatefulWidget {
@@ -192,10 +195,6 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                           physics: const AlwaysScrollableScrollPhysics(),
                           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                           children: [
-                            if (state.monthData != null) ...[
-                              _buildEmployeeCard(state.monthData!.employee),
-                              const SizedBox(height: 10),
-                            ],
                             _buildMonthSelector(),
                             if (state.monthData != null) ...[
                               const SizedBox(height: 10),
@@ -280,146 +279,6 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
             onPressed: _loadMonth,
             icon: const Icon(Icons.refresh_rounded, size: 24),
             color: SomaflowTheme.sagePrimary,
-          ),
-        ],
-      ),
-    );
-  }
-
-  /* --------------------------- EMPLOYEE CARD ------------------------- */
-
-  Widget _buildEmployeeCard(AttendanceEmployee employee) {
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [SomaflowTheme.sagePrimary, SomaflowTheme.sageDeep],
-        ),
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: [
-          BoxShadow(
-            color: SomaflowTheme.sageDeep.withValues(alpha: 0.26),
-            blurRadius: 12,
-            offset: const Offset(0, 5),
-          ),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Stack(
-        children: [
-          // Concentric circular ripples from Somaflow
-          Positioned(
-            right: -20,
-            bottom: -30,
-            child: Opacity(
-              opacity: 0.12,
-              child: Container(
-                width: 108,
-                height: 108,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 20),
-                ),
-              ),
-            ),
-          ),
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(2.5),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.8),
-                    width: 2,
-                  ),
-                ),
-                child: CircleAvatar(
-                  radius: 18,
-                  backgroundColor: Colors.white.withValues(alpha: 0.2),
-                  child: const Icon(
-                    Icons.person_rounded,
-                    color: Colors.white,
-                    size: 20,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            employee.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 15,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        const Icon(
-                          Icons.verified_rounded,
-                          size: 14,
-                          color: Colors.white,
-                        ),
-                      ],
-                    ),
-                    Text(
-                      '${employee.designation} · ${employee.empCode}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.9),
-                        fontSize: 11,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.06),
-                      blurRadius: 6,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    CircleAvatar(
-                      radius: 2.5,
-                      backgroundColor: SomaflowTheme.statusGreen,
-                    ),
-                    SizedBox(width: 4),
-                    Text(
-                      'ACTIVE',
-                      style: TextStyle(
-                        color: SomaflowTheme.statusGreen,
-                        fontSize: 9,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
           ),
         ],
       ),
@@ -551,7 +410,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                         ),
                       ),
                       Text(
-                        'Biometric Turnstile',
+                        'Latest activity today',
                         style: TextStyle(
                           color: SomaflowTheme.textMuted,
                           fontSize: 11,
@@ -590,8 +449,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         '/$totalDays',
         Icons.check_circle_outline_rounded,
         '$pct%',
-        SomaflowTheme.statusGreen,
-        SomaflowTheme.statusGreenBg,
+        Colors.white,
+        SomaflowTheme.sagePrimary,
       ),
       _Metric(
         'Productive Hours',
@@ -599,8 +458,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         ' ${totals.workMinutes % 60}m',
         Icons.schedule_rounded,
         null,
-        SomaflowTheme.sagePrimary,
-        SomaflowTheme.chipBackground,
+        SomaflowTheme.halfDayAmber,
+        SomaflowTheme.halfDayBg,
       ),
       _Metric(
         'Leaves Taken',
@@ -617,8 +476,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         '',
         Icons.hourglass_empty_rounded,
         null,
-        SomaflowTheme.halfDayAmber,
-        SomaflowTheme.halfDayBg,
+        SomaflowTheme.sagePrimary,
+        Colors.white,
       ),
     ];
 
@@ -626,7 +485,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'Monthly Pulse',
+          'Monthly Summary',
           style: TextStyle(
             color: SomaflowTheme.textCharcoal,
             fontSize: 18,
@@ -640,82 +499,78 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           itemCount: items.length,
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 2,
-            mainAxisSpacing: 6,
-            crossAxisSpacing: 6,
-            mainAxisExtent: 92,
+            mainAxisSpacing: 8,
+            crossAxisSpacing: 8,
+            mainAxisExtent: 104,
           ),
           itemBuilder: (context, index) {
             final m = items[index];
+            final onDark = m.bg == SomaflowTheme.sagePrimary;
+            final valueColor = onDark
+                ? Colors.white
+                : SomaflowTheme.textCharcoal;
+            final softColor = onDark
+                ? SomaflowTheme.sageLight
+                : SomaflowTheme.textMuted;
             return Container(
-              padding: const EdgeInsets.all(8),
-              decoration: _cardDecoration(),
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: m.bg,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: onDark ? m.bg : SomaflowTheme.borderLight,
+                ),
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Container(
-                        width: 26,
-                        height: 26,
-                        decoration: BoxDecoration(
-                          color: m.bg,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Icon(m.icon, color: m.color, size: 15),
-                      ),
-                      if (m.badge != null)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 1,
-                          ),
-                          decoration: BoxDecoration(
-                            color: m.bg,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Text(
-                            m.badge!,
-                            style: TextStyle(
-                              color: m.color,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                  Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(
-                          text: m.value,
-                          style: const TextStyle(
-                            color: SomaflowTheme.textCharcoal,
-                            fontSize: 16.5,
+                      Expanded(
+                        child: Text(
+                          m.label.toUpperCase(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: onDark ? SomaflowTheme.sageLight : m.color,
+                            fontSize: 9,
                             fontWeight: FontWeight.w900,
                           ),
                         ),
-                        if (m.suffix.isNotEmpty)
+                      ),
+                      Icon(m.icon, color: m.color, size: 15),
+                    ],
+                  ),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
                           TextSpan(
-                            text: m.suffix,
-                            style: const TextStyle(
-                              color: SomaflowTheme.textMuted,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
+                            text: m.value,
+                            style: TextStyle(
+                              color: valueColor,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w900,
                             ),
                           ),
-                      ],
+                          if (m.suffix.isNotEmpty)
+                            TextSpan(
+                              text: m.suffix,
+                              style: TextStyle(
+                                color: softColor,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                   Text(
-                    m.label,
-                    style: const TextStyle(
-                      color: SomaflowTheme.textMuted,
-                      fontSize: 10.8,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    m.badge == null ? 'This month' : 'This month · ${m.badge}',
+                    style: TextStyle(color: softColor, fontSize: 10.5),
                   ),
                 ],
               ),
@@ -833,135 +688,373 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           ),
         ],
       ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(20),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(20),
-          onTap: date == null ? null : () => _loadDay(date),
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+      child: Stack(
+        children: [
+          Positioned(
+            top: 0,
+            left: 10,
+            right: 10,
+            child: Container(
+              height: 5,
+              decoration: BoxDecoration(
+                color: selected
+                    ? SomaflowTheme.terracotta.withValues(alpha: 0.9)
+                    : SomaflowTheme.sagePrimary.withValues(alpha: 0.9),
+                borderRadius: const BorderRadius.vertical(
+                  bottom: Radius.circular(8),
+                ),
+              ),
+            ),
+          ),
+          Material(
+            color: Colors.transparent,
+            borderRadius: BorderRadius.circular(20),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: date == null ? null : () => _loadDay(date),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (date != null) ...[
+                          _dateTile(date, selected),
+                          const SizedBox(width: 10),
+                        ],
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                _dateLabel(date),
+                                style: const TextStyle(
+                                  color: SomaflowTheme.textCharcoal,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                subtitle,
+                                style: TextStyle(
+                                  color: subtitleColor,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        _statusPill(day.status),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: SomaflowTheme.chipBackground,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Row(
                         children: [
-                          Text(
-                            _dateLabel(date),
-                            style: const TextStyle(
-                              color: SomaflowTheme.textCharcoal,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w900,
+                          Expanded(
+                            child: _metricTile(
+                              'IN',
+                              _formatTime(day.firstIn),
+                              SomaflowTheme.sageDeep,
                             ),
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            subtitle,
-                            style: TextStyle(
-                              color: subtitleColor,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: _metricTile(
+                              'OUT',
+                              _formatTime(day.lastOut),
+                              SomaflowTheme.textMuted,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          // HRS + eye icon -> duration breakdown dialog
+                          Expanded(
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                Flexible(
+                                  child: _metricTile(
+                                    'HRS',
+                                    _formatDuration(day.workMinutes),
+                                    SomaflowTheme.sageDeep,
+                                    textAlign: TextAlign.right,
+                                  ),
+                                ),
+                                const SizedBox(width: 2),
+                                InkWell(
+                                  onTap: () => _showDurationDialog(day),
+                                  borderRadius: BorderRadius.circular(16),
+                                  child: const Padding(
+                                    padding: EdgeInsets.all(4),
+                                    child: Icon(
+                                      Icons.visibility_outlined,
+                                      size: 18,
+                                      color: SomaflowTheme.sageDeep,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    _statusPill(day.status),
+                    if (day.isLate || showLopActions) ...[
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          if (day.isLate) _flagChip('Late'),
+                          if (showLopActions) _lopChip(day.lopValue),
+                        ],
+                      ),
+                    ],
+                    if (showRegularization || showLopActions) ...[
+                      const SizedBox(height: 8),
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            if (showRegularization)
+                              _requestAction(
+                                'Regularize',
+                                AttendanceRequestType.regularization,
+                                date,
+                                isSolid: true,
+                              ),
+                            if (showRegularization && showLopActions)
+                              const SizedBox(width: 6),
+                            if (showLopActions) ...[
+                              _requestAction(
+                                'Leave',
+                                AttendanceRequestType.leave,
+                                date,
+                              ),
+                              const SizedBox(width: 6),
+                              _requestAction(
+                                'Permission',
+                                AttendanceRequestType.permission,
+                                date,
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
                   ],
                 ),
-                const SizedBox(height: 8),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: SomaflowTheme.chipBackground,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: _metricTile(
-                          'IN',
-                          _formatTime(day.firstIn),
-                          SomaflowTheme.sageDeep,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _metricTile(
-                          'OUT',
-                          _formatTime(day.lastOut),
-                          SomaflowTheme.textMuted,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _metricTile(
-                          'HRS',
-                          _formatDuration(day.workMinutes),
-                          SomaflowTheme.sageDeep,
-                          textAlign: TextAlign.right,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (day.isLate || showLopActions) ...[
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      if (day.isLate) _flagChip('Late'),
-                      if (showLopActions) _lopChip(day.lopValue),
-                    ],
-                  ),
-                ],
-                if (showRegularization || showLopActions) ...[
-                  const SizedBox(height: 8),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _dateTile(DateTime date, bool selected) {
+    final color = selected ? Colors.white : SomaflowTheme.sageDeep;
+    return ExcludeSemantics(
+      child: Container(
+        width: 44,
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        decoration: BoxDecoration(
+          color: selected
+              ? SomaflowTheme.terracotta
+              : SomaflowTheme.chipBackground,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          children: [
+            Text(
+              '${date.day}',
+              style: TextStyle(
+                color: color,
+                fontSize: 17,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            Text(
+              _weekdayName(date.weekday).substring(0, 3).toUpperCase(),
+              style: TextStyle(
+                color: color,
+                fontSize: 9,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /* ------------------------ DURATION BREAKDOWN ----------------------- */
+
+  String _hm(int minutes) => '${minutes ~/ 60}h ${minutes % 60}m';
+
+  void _showDurationDialog(AttendanceDaySummary day) {
+    final date = day.workDate;
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => Dialog(
+        backgroundColor: SomaflowTheme.surfaceContainerLow,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+          side: const BorderSide(color: SomaflowTheme.borderLight),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        if (showRegularization)
-                          _requestAction(
-                            'Regularize',
-                            AttendanceRequestType.regularization,
-                            date,
-                            isSolid: true,
+                        const Text(
+                          'BREAKDOWN',
+                          style: TextStyle(
+                            color: SomaflowTheme.sagePrimary,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 1,
                           ),
-                        if (showRegularization && showLopActions)
-                          const SizedBox(width: 6),
-                        if (showLopActions) ...[
-                          _requestAction(
-                            'Leave',
-                            AttendanceRequestType.leave,
-                            date,
+                        ),
+                        const SizedBox(height: 2),
+                        const Text(
+                          'Duration breakdown',
+                          style: TextStyle(
+                            color: SomaflowTheme.textCharcoal,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w900,
                           ),
-                          const SizedBox(width: 6),
-                          _requestAction(
-                            'Permission',
-                            AttendanceRequestType.permission,
-                            date,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          date == null ? '' : _dateKey(date),
+                          style: const TextStyle(
+                            color: SomaflowTheme.textMuted,
+                            fontSize: 12,
                           ),
-                        ],
+                        ),
                       ],
                     ),
                   ),
+                  IconButton(
+                    tooltip: 'Close',
+                    onPressed: () => Navigator.pop(ctx),
+                    icon: const Icon(Icons.close_rounded, size: 20),
+                    color: SomaflowTheme.textMuted,
+                    visualDensity: VisualDensity.compact,
+                  ),
                 ],
-              ],
-            ),
+              ),
+              const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: SomaflowTheme.borderLight),
+                ),
+                child: Column(
+                  children: [
+                    _durationRow(
+                      'Work',
+                      _hm(day.workMinutes),
+                      SomaflowTheme.textCharcoal,
+                    ),
+                    const Divider(height: 1, color: SomaflowTheme.borderSubtle),
+                    _durationRow(
+                      'Break',
+                      _hm(day.breakMinutes),
+                      SomaflowTheme.halfDayAmber,
+                    ),
+                    const Divider(height: 1, color: SomaflowTheme.borderSubtle),
+                    _durationRow(
+                      'Permission',
+                      _hm(day.permissionMinutes),
+                      SomaflowTheme.sagePrimary,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              Align(
+                alignment: Alignment.centerRight,
+                child: FilledButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: SomaflowTheme.sagePrimary,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 22,
+                      vertical: 12,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: const Text(
+                    'CLOSE',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.6,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _durationRow(String label, String value, Color valueColor) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: const TextStyle(
+                color: SomaflowTheme.textMuted,
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          Text(
+            value,
+            style: TextStyle(
+              color: valueColor,
+              fontSize: 14,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1290,6 +1383,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       fg = SomaflowTheme.absentCoral;
       bg = SomaflowTheme.absentBg;
       bd = SomaflowTheme.absentBorder;
+    } else if (upper == 'HOLIDAY') {
+      fg = SomaflowTheme.sagePrimary;
+      bg = SomaflowTheme.sageWash;
+      bd = SomaflowTheme.statusGreenBorder;
     } else {
       fg = SomaflowTheme.textMuted;
       bg = SomaflowTheme.chipBackground;
@@ -1503,45 +1600,36 @@ class _Metric {
   final Color color, bg;
 }
 
-/// Somaflow ambient organic ripples
+/// Same corner shapes as the home screen.
 class _SomaflowBackgroundPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final paintSage = Paint()
-      ..color = SomaflowTheme.sageMuted.withValues(alpha: 0.16)
-      ..style = PaintingStyle.fill;
-    final paintSand = Paint()
-      ..color = SomaflowTheme.warmSand.withValues(alpha: 0.14)
-      ..style = PaintingStyle.fill;
+    final w = size.width;
+    final h = size.height;
+    Paint fill(Color color) => Paint()..color = color.withValues(alpha: 0.9);
 
     canvas.drawPath(
       Path()
         ..moveTo(0, 0)
-        ..cubicTo(
-          size.width * 0.45,
-          0,
-          size.width * 0.55,
-          size.height * 0.18,
-          0,
-          size.height * 0.28,
-        )
+        ..cubicTo(w * 0.28, h * 0.03, w * 0.2, h * 0.18, 0, h * 0.2)
         ..close(),
-      paintSage,
+      fill(SomaflowTheme.sageMuted),
     );
     canvas.drawPath(
       Path()
-        ..moveTo(size.width * 0.5, 0)
-        ..cubicTo(
-          size.width * 0.75,
-          size.height * 0.08,
-          size.width,
-          size.height * 0.04,
-          size.width,
-          size.height * 0.20,
-        )
-        ..lineTo(size.width, 0)
+        ..moveTo(w * 0.62, 0)
+        ..quadraticBezierTo(w * 0.72, h * 0.1, w, h * 0.09)
+        ..lineTo(w, 0)
         ..close(),
-      paintSand,
+      fill(SomaflowTheme.sand),
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(w * 0.55, h)
+        ..quadraticBezierTo(w * 0.7, h * 0.86, w, h * 0.84)
+        ..lineTo(w, h)
+        ..close(),
+      fill(SomaflowTheme.terracotta),
     );
   }
 
