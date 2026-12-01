@@ -175,12 +175,19 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
       if (!mounted) return;
 
+      final currentIndex = _notifications.indexWhere((n) => n.id == item.id);
+      final wasUnread = currentIndex == -1
+          ? !item.isRead
+          : !_notifications[currentIndex].isRead;
+
       setState(() {
         _notifications = _notifications
             .map((n) => n.id == item.id ? updated : n)
             .toList();
 
-        _unreadCount = (_unreadCount - 1).clamp(0, 1 << 30);
+        if (wasUnread) {
+          _unreadCount = (_unreadCount - 1).clamp(0, 1 << 30);
+        }
       });
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -197,6 +204,15 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   Future<void> _openNotificationRequest(EmployeeNotification item) async {
     if (!item.isRead) {
+      final now = DateTime.now();
+      setState(() {
+        _notifications = _notifications
+            .map(
+              (n) => n.id == item.id ? n.copyWith(isRead: true, readAt: now) : n,
+            )
+            .toList();
+        _unreadCount = (_unreadCount - 1).clamp(0, 1 << 30);
+      });
       await _markRead(item, showError: false);
       if (!mounted) return;
     }
