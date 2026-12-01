@@ -2,10 +2,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_redux/flutter_redux.dart';
 
 import '../../../redux/app_state.dart';
+import '../../requests/screens/apply_leave_screen.dart';
+import '../../requests/screens/apply_permission_screen.dart';
+import '../../requests/screens/apply_regularization_screen.dart';
 import '../models/attendance_models.dart';
 import '../redux/attendance_actions.dart';
 import '../redux/attendance_state.dart';
-import 'attendance_request_form_screen.dart';
+import 'attendance_request_form_screen.dart' show AttendanceRequestType;
 
 /// Same colour values as the home screen and web dashboard.
 class SomaflowTheme {
@@ -126,14 +129,20 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
 
   void _openRequest(AttendanceRequestType type, DateTime? date) {
     if (date == null) return;
+    final Widget page;
+    switch (type) {
+      case AttendanceRequestType.leave:
+        page = ApplyLeaveScreen(initialDate: date);
+        break;
+      case AttendanceRequestType.permission:
+        page = ApplyPermissionScreen(initialDate: date);
+        break;
+      case AttendanceRequestType.regularization:
+        page = ApplyRegularizationScreen(initialDate: date);
+        break;
+    }
     Navigator.of(context).push<void>(
-      MaterialPageRoute(
-        builder: (_) => AttendanceRequestFormScreen(
-          type: type,
-          initialDate: date,
-          onNavigate: widget.onNavigate,
-        ),
-      ),
+      MaterialPageRoute(builder: (_) => page),
     );
   }
 

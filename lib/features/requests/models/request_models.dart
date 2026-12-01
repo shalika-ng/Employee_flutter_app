@@ -3,7 +3,6 @@
 String _s(dynamic v) => v?.toString() ?? '';
 String? _sn(dynamic v) => v?.toString();
 int _i(dynamic v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
-double _d(dynamic v) => v is num ? v.toDouble() : double.tryParse('$v') ?? 0;
 
 enum RequestKind { leave, permission, regularization }
 
@@ -78,21 +77,34 @@ class LeaveRequest {
 }
 
 class LeaveBalance {
-  final double current;
-  final double pendingReserved;
-  final double availableAfterReservation;
+  final int availableBalance;
+  final int totalBalance;
+  final int consumedThisMonth;
+  final int pendingDays;
+  final int monthlyLeaveLimit;
+  final int monthlyLeaveUsed;
 
   const LeaveBalance({
-    required this.current,
-    required this.pendingReserved,
-    required this.availableAfterReservation,
+    required this.availableBalance,
+    required this.totalBalance,
+    required this.consumedThisMonth,
+    required this.pendingDays,
+    required this.monthlyLeaveLimit,
+    required this.monthlyLeaveUsed,
   });
 
   factory LeaveBalance.fromJson(Map<String, dynamic> j) => LeaveBalance(
-        current: _d(j['current']),
-        pendingReserved: _d(j['pending_reserved']),
-        availableAfterReservation: _d(j['available_after_reservation']),
+        availableBalance: _i(j['available_balance'] ?? j['available_after_reservation']),
+        totalBalance: _i(j['total_balance'] ?? j['current']),
+        consumedThisMonth: _i(j['consumed_this_month']),
+        pendingDays: _i(j['pending_days'] ?? j['pending_reserved']),
+        monthlyLeaveLimit: _i(j['monthly_leave_limit']),
+        monthlyLeaveUsed: _i(j['monthly_leave_used']),
       );
+
+  double get current => totalBalance.toDouble();
+  double get pendingReserved => pendingDays.toDouble();
+  double get availableAfterReservation => availableBalance.toDouble();
 }
 
 class LeaveApplyResult {

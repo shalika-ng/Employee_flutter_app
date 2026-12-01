@@ -150,6 +150,7 @@ class _RequestsScreenState extends State<RequestsScreen> {
     store.dispatch(FetchLeaveRequestsAction(_filter));
     store.dispatch(FetchPermissionRequestsAction(_filter));
     store.dispatch(FetchRegularizationRequestsAction(_filter));
+    store.dispatch(FetchLeaveBalanceAction());
     store.dispatch(FetchPermissionBalanceAction());
   }
 
@@ -159,6 +160,7 @@ class _RequestsScreenState extends State<RequestsScreen> {
       onInit: _reload,
       converter: (store) => store.state.request,
       builder: (context, rs) {
+        final store = StoreProvider.of<AppState>(context, listen: false);
         final all = RequestPageService.buildItems(rs);
         final filtered = all.where((r) {
           if (_activeCategory != 'ALL' && r.type != _activeCategory) {
@@ -173,16 +175,13 @@ class _RequestsScreenState extends State<RequestsScreen> {
 
         final content = RefreshIndicator(
           color: _C.terracotta,
-          onRefresh: () async =>
-              _reload(StoreProvider.of<AppState>(context, listen: false)),
+          onRefresh: () async => _reload(store),
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(
               parent: BouncingScrollPhysics(),
             ),
-            padding: EdgeInsets.fromLTRB(18, widget.embedded ? 8 : 22, 18, 32),
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 32),
             children: [
-              _buildTitleRow(),
-              const SizedBox(height: 20),
               _buildQuickActionTriggers(),
               const SizedBox(height: 16),
               _buildBalanceCards(rs),
@@ -228,26 +227,38 @@ class _RequestsScreenState extends State<RequestsScreen> {
           ),
         );
 
+        final body = Column(
+          children: [
+            _buildHeader(store),
+            Expanded(child: content),
+          ],
+        );
+
         // Same corner shapes as attendance_screen.dart, behind the cards.
-        if (widget.embedded) return RequestBackdrop(child: content);
+        if (widget.embedded) return RequestBackdrop(child: body);
 
         return Scaffold(
           backgroundColor: _C.page,
           body: RequestBackdrop(
-            child: SafeArea(bottom: false, child: content),
+            child: SafeArea(bottom: false, child: body),
           ),
         );
       },
     );
   }
 
-  /* -------------------------- 1. TITLE & MONTH ROW ------------------------ */
+  /* ------------------------------- HEADER -------------------------------- */
 
-  Widget _buildTitleRow() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _buildHeader(Store<AppState> store) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(
+        color: _C.page.withValues(alpha: 0.95),
+        border: const Border(bottom: BorderSide(color: _C.border, width: 1)),
+      ),
+      child: Row(
       children: [
+        const SizedBox(width: 8),
         const Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -255,72 +266,39 @@ class _RequestsScreenState extends State<RequestsScreen> {
               Text(
                 'WORKFLOW & APPROVALS',
                 style: TextStyle(
-                  color: _C.olive,
+                  color: _C.oliveDeep,
                   fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.6,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 1.2,
                 ),
               ),
-              SizedBox(height: 5),
+              SizedBox(height: 1),
               Text(
-                'Requests Hub',
+                'Requests',
                 style: TextStyle(
                   color: _C.text,
-                  fontSize: 29,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.8,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: -0.3,
                 ),
-              ),
-              SizedBox(height: 5),
-              Text(
-                'Leave, permission and regularization at a glance.',
-                style: TextStyle(color: _C.textSubtle, fontSize: 14),
               ),
             ],
           ),
         ),
-        const SizedBox(width: 10),
-        Padding(
-          padding: const EdgeInsets.only(top: 4),
-          child: GestureDetector(
-            onTap: _pickMonth,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-              decoration: BoxDecoration(
-                color: _C.oliveWash,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: _C.oliveBorder),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.calendar_today_outlined,
-                    size: 13,
-                    color: _C.oliveMid,
-                  ),
-                  const SizedBox(width: 7),
-                  Text(
-                    RequestPageService.monthLabel(_month),
-                    style: const TextStyle(
-                      color: _C.oliveText,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  const Icon(
-                    Icons.keyboard_arrow_down_rounded,
-                    size: 17,
-                    color: _C.textMuted,
-                  ),
-                ],
-              ),
-            ),
-          ),
+        IconButton(
+          tooltip: 'Pick month',
+          onPressed: _pickMonth,
+          icon: const Icon(Icons.calendar_month_outlined, size: 24),
+          color: _C.text,
+        ),
+        IconButton(
+          tooltip: 'Refresh',
+          onPressed: () => _reload(store),
+          icon: const Icon(Icons.refresh_rounded, size: 24),
+          color: _C.olive,
         ),
       ],
-    );
+    ));
   }
 
   void _pickMonth() {
@@ -568,9 +546,6 @@ class _RequestsScreenState extends State<RequestsScreen> {
 
   /* ------------------------- 3. BALANCE TRACKER CARDS ----------------------- */
 
-  String _num(double v) =>
-      v == v.roundToDouble() ? v.toInt().toString() : v.toStringAsFixed(1);
-
   Widget _buildBalanceCards(RequestState rs) {
     final leave = rs.leaveBalance;
     final perm = rs.permissionBalance;
@@ -588,10 +563,12 @@ class _RequestsScreenState extends State<RequestsScreen> {
         children: [
           _balanceCard(
             title: 'LEAVE BALANCE',
-            value: leave != null ? _num(leave.availableAfterReservation) : '--',
-            sub: leave != null ? 'Days left' : 'Apply to view',
-            progress: (leave != null && leave.current > 0)
-                ? (leave.availableAfterReservation / leave.current).clamp(
+            value: leave != null ? leave.availableBalance.toString() : '--',
+            sub: leave != null
+                ? 'Taken ${leave.consumedThisMonth} this month'
+                : 'Loading...',
+            progress: (leave != null && leave.totalBalance > 0)
+                ? (leave.availableBalance / leave.totalBalance).clamp(
                     0.0,
                     1.0,
                   )

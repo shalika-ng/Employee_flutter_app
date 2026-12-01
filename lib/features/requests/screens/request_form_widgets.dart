@@ -81,26 +81,27 @@ Future<DateTime?> pickDate(
   );
 }
 
-Future<TimeOfDay?> pickTime(BuildContext context, {TimeOfDay? initial}) =>
-    showTimePicker(
-      context: context,
-      initialTime: initial ?? TimeOfDay.now(),
-      initialEntryMode: TimePickerEntryMode.input,
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
-        child: Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.light(
-              primary: RequestFormColors.primary,
-              onPrimary: Colors.white,
-              surface: RequestFormColors.card,
-              onSurface: RequestFormColors.text,
-            ),
+Future<TimeOfDay?> pickTime(BuildContext context, {TimeOfDay? initial}) async {
+  return showTimePicker(
+    context: context,
+    initialTime: initial ?? TimeOfDay.now(),
+    initialEntryMode: TimePickerEntryMode.input,
+    builder: (context, child) => MediaQuery(
+      data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+      child: Theme(
+        data: Theme.of(context).copyWith(
+          colorScheme: const ColorScheme.light(
+            primary: RequestFormColors.primary,
+            onPrimary: Colors.white,
+            surface: RequestFormColors.card,
+            onSurface: RequestFormColors.text,
           ),
-          child: child!,
         ),
+        child: child!,
       ),
-    );
+    ),
+  );
+}
 
 /* -------------------------------- backdrop ------------------------------ */
 

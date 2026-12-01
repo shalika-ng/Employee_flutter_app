@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/somaflow_theme.dart';
+import '../../requests/screens/request_form_widgets.dart' show RequestBackdrop;
 import '../models/payslip.dart';
 import '../services/payslip_service.dart';
 import 'payslip_preview.dart';
@@ -83,6 +84,32 @@ class _PayslipScreenState extends State<PayslipScreen> {
         : widget.loader?.call(token) ?? _service.getMyPayslips(token: token);
   }
 
+  Future<void> _pickYear() async {
+    final now = DateTime.now();
+    final initialYear = _year ?? now.year;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: DateTime(initialYear, 1, 1),
+      firstDate: DateTime(now.year - 10, 1, 1),
+      lastDate: DateTime(now.year + 1, 12, 31),
+      builder: (ctx, child) => Theme(
+        data: Theme.of(ctx).copyWith(
+          colorScheme: const ColorScheme.light(
+            primary: SomaflowTheme.sagePrimary,
+            onPrimary: Colors.white,
+            surface: SomaflowTheme.surfaceCard,
+          ),
+        ),
+        child: child!,
+      ),
+    );
+    if (picked == null) return;
+    setState(() {
+      _year = picked.year;
+      _page = 1;
+    });
+  }
+
   Future<void> _download(Payslip payslip) async {
     final token = widget.token;
     if (token == null || token.isEmpty || _downloadingId != null) return;
@@ -150,48 +177,23 @@ class _PayslipScreenState extends State<PayslipScreen> {
         ),
       );
     }
-    return SafeArea(
-      bottom: false,
-      child: FutureBuilder<PayslipCollection>(
-        future: _future,
-        builder: (context, snapshot) {
-          final data = snapshot.connectionState == ConnectionState.done
-              ? snapshot.data
-              : null;
-          return SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 18, 16, 100),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'FINANCE & PAYROLL ARCHIVE',
-                  style: TextStyle(
-                    color: SomaflowTheme.sageDeep,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 1.4,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Payslips & Salary Statements',
-                  style: TextStyle(
-                    color: SomaflowTheme.textCharcoal,
-                    fontSize: 26,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: -0.7,
-                    height: 1.15,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                const Text(
-                  'Transparent monthly compensation statements and downloadable signed PDFs.',
-                  style: TextStyle(
-                    color: SomaflowTheme.textMuted,
-                    fontSize: 13.5,
-                    height: 1.4,
-                  ),
-                ),
+    return Scaffold(
+      backgroundColor: SomaflowTheme.backgroundBottom,
+      body: RequestBackdrop(
+        child: SafeArea(
+          bottom: false,
+          child: FutureBuilder<PayslipCollection>(
+            future: _future,
+            builder: (context, snapshot) {
+              final data = snapshot.connectionState == ConnectionState.done
+                  ? snapshot.data
+                  : null;
+              return SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 18, 16, 100),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                _buildHeaderBar(),
                 const SizedBox(height: 16),
                 const Divider(height: 1, color: SomaflowTheme.borderSubtle),
                 const SizedBox(height: 16),
@@ -215,10 +217,64 @@ class _PayslipScreenState extends State<PayslipScreen> {
                   )
                 else if (data != null)
                   _content(context, data),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeaderBar() {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
+      decoration: const BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: SomaflowTheme.borderLight, width: 1),
+        ),
+      ),
+      child: Row(
+        children: [
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'WORKSPACE',
+                  style: TextStyle(
+                    color: SomaflowTheme.sagePrimary,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 1.2,
+                  ),
+                ),
+                Text(
+                  'Payslips',
+                  style: TextStyle(
+                    color: SomaflowTheme.textCharcoal,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -0.3,
+                  ),
+                ),
               ],
             ),
-          );
-        },
+          ),
+          IconButton(
+            tooltip: 'Pick year',
+            onPressed: _pickYear,
+            icon: const Icon(Icons.calendar_month_outlined, size: 24),
+            color: SomaflowTheme.textCharcoal,
+          ),
+          IconButton(
+            tooltip: 'Refresh',
+            onPressed: () => setState(_load),
+            icon: const Icon(Icons.refresh_rounded, size: 24),
+            color: SomaflowTheme.sagePrimary,
+          ),
+        ],
       ),
     );
   }

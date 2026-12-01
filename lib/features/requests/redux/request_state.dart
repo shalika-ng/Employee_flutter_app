@@ -11,6 +11,8 @@ class RequestState {
   final String? error;
 
   final LeaveBalance? leaveBalance;
+  final bool leaveBalanceLoading;
+  final String? leaveBalanceError;
   final PermissionBalance? permissionBalance;
   final bool permissionBalanceLoading;
   final String? permissionBalanceError;
@@ -36,6 +38,8 @@ class RequestState {
     this.cancelling = false,
     this.error,
     this.leaveBalance,
+    this.leaveBalanceLoading = false,
+    this.leaveBalanceError,
     this.permissionBalance,
     this.permissionBalanceLoading = false,
     this.permissionBalanceError,
@@ -69,6 +73,8 @@ class RequestState {
     bool? cancelling,
     Object? error = _unset,
     LeaveBalance? leaveBalance,
+    bool? leaveBalanceLoading,
+    Object? leaveBalanceError = _unset,
     PermissionBalance? permissionBalance,
     bool? permissionBalanceLoading,
     Object? permissionBalanceError = _unset,
@@ -90,6 +96,10 @@ class RequestState {
       cancelling: cancelling ?? this.cancelling,
       error: identical(error, _unset) ? this.error : error as String?,
       leaveBalance: leaveBalance ?? this.leaveBalance,
+      leaveBalanceLoading: leaveBalanceLoading ?? this.leaveBalanceLoading,
+      leaveBalanceError: identical(leaveBalanceError, _unset)
+          ? this.leaveBalanceError
+          : leaveBalanceError as String?,
       permissionBalance: permissionBalance ?? this.permissionBalance,
       permissionBalanceLoading:
           permissionBalanceLoading ?? this.permissionBalanceLoading,

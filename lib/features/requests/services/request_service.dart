@@ -89,6 +89,11 @@ class RequestService {
     return PermissionBalance.fromJson(d);
   }
 
+  Future<LeaveBalance> fetchLeaveBalance() async {
+    final d = await _get('/leave/me/balance', 'Leave balance');
+    return LeaveBalance.fromJson(d);
+  }
+
   /* -------------------------------- apply --------------------------------- */
 
   Future<LeaveApplyResult> applyForLeave(LeaveRequestPayload p) async {

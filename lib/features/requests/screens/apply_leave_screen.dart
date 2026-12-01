@@ -5,6 +5,7 @@ import 'package:flutter_redux/flutter_redux.dart';
 import '../../../redux/app_state.dart';
 import '../models/request_models.dart';
 import '../redux/request_actions.dart';
+import '../redux/request_state.dart';
 import 'request_form_widgets.dart';
 
 /// Flutter version of the web "Apply for leave" page.
@@ -97,14 +98,17 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
 
   void _submit() {
     final reason = _reason.text.trim();
+    final isHalfDay = _session != 'FULL_DAY';
 
-    if (_from == null || _to == null) {
+    if (_from == null || (!isHalfDay && _to == null)) {
       return setState(
-        () => _error = 'Please select the from and to dates.',
+        () => _error = isHalfDay
+            ? 'Please select the date.'
+            : 'Please select the from and to dates.',
       );
     }
 
-    if (_to!.isBefore(_from!)) {
+    if (!isHalfDay && _to!.isBefore(_from!)) {
       return setState(
         () => _error = 'The end date must be on or after the start date.',
       );
@@ -131,7 +135,7 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
       ApplyLeaveAction(
         LeaveRequestPayload(
           fromDate: fmtDate(_from!),
-          toDate: fmtDate(_to!),
+          toDate: fmtDate(isHalfDay ? _from! : _to!),
           reason: reason,
         ),
         onDone: (err) {
@@ -154,115 +158,137 @@ class _ApplyLeaveScreenState extends State<ApplyLeaveScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return RequestFormPage(
-      badge: 'Leave Application',
-      title: 'Apply for leave',
-      subtitle: '',
-      stepLabel: '',
-      successTag: 'APPLICATION PROCESSED',
-      successMessage:
-          'Your leave request has been submitted successfully to your manager for approval. You can track its live status in your request history.',
-      headerIcon: Icons.calendar_month_rounded,
-      submitted: _submitted,
-      submitting: _submitting,
-      error: _error,
-      onSubmit: _submit,
-      fields: [
-        FormSection(
-          title: 'Session',
-          child: _SessionRow(
-            selected: _session,
-            options: const [
-              _SessionOption('FULL_DAY', 'Full day'),
-              _SessionOption('FIRST_HALF', 'First half'),
-              _SessionOption('SECOND_HALF', 'Second half'),
-            ],
-            onChanged: (v) => setState(() {
-              _error = null;
-              _session = v;
-            }),
+    return StoreConnector<AppState, RequestState>(
+      converter: (store) => store.state.request,
+      onInit: (store) {
+        if (store.state.request.leaveBalance == null &&
+            !store.state.request.leaveBalanceLoading) {
+          store.dispatch(FetchLeaveBalanceAction());
+        }
+      },
+      builder: (context, rs) => RequestFormPage(
+        badge: 'Leave Application',
+        title: 'Apply for leave',
+        subtitle: '',
+        stepLabel: '',
+        successTag: 'APPLICATION PROCESSED',
+        successMessage:
+            'Your leave request has been submitted successfully to your manager for approval. You can track its live status in your request history.',
+        headerIcon: Icons.calendar_month_rounded,
+        submitted: _submitted,
+        submitting: _submitting,
+        error: _error,
+        onSubmit: _submit,
+        fields: [
+          FormSection(
+            title: 'Leave balance',
+            child: _LeaveBalanceSummary(
+              balance: rs.leaveBalance,
+              loading: rs.leaveBalanceLoading,
+            ),
           ),
-        ),
 
-        FormSection(
-          title: 'Dates & Type',
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: FormLabel(
-                      text: 'From date',
-                      child: PickerField(
-                        value: _from == null ? null : displayDate(_from!),
-                        placeholder: 'Select date',
-                        icon: Icons.calendar_today_rounded,
-                        onTap: _pickFrom,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: FormLabel(
-                      text: 'To date',
-                      child: PickerField(
-                        value: _to == null ? null : displayDate(_to!),
-                        placeholder: 'Select date',
-                        icon: Icons.event_rounded,
-                        onTap: _pickTo,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              if (_totalDays != null) ...[
-                const SizedBox(height: 10),
-                _DurationChip(label: 'Total: ${_daysLabel(_totalDays!)}'),
+          FormSection(
+            title: 'Session',
+            child: _SessionRow(
+              selected: _session,
+              options: const [
+                _SessionOption('FULL_DAY', 'Full day'),
+                _SessionOption('FIRST_HALF', 'First half'),
+                _SessionOption('SECOND_HALF', 'Second half'),
               ],
-              const SizedBox(height: _gap),
-              FormLabel(
-                text: 'Attendance type',
-                child: AppDropdown<String>(
-                  value: _attendanceType,
-                  hint: 'Select an attendance type',
-                  items: _attendanceTypes,
-                  onChanged: (v) => setState(() {
-                    _error = null;
-                    _attendanceType = v;
-                  }),
-                ),
-              ),
-            ],
+              onChanged: (v) => setState(() {
+                _error = null;
+                _session = v;
+                if (_session != 'FULL_DAY' && _from != null) {
+                  _to = _from;
+                }
+              }),
+            ),
           ),
-        ),
 
-        FormSection(
-          title: 'Details',
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              FormLabel(
-                text: 'Reason',
-                child: ReasonField(
-                  controller: _reason,
-                  lines: 5,
-                  hint: 'Enter the reason for your leave request...',
+          FormSection(
+            title: 'Dates & Type',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: FormLabel(
+                        text: _session == 'FULL_DAY' ? 'From date' : 'Date',
+                        child: PickerField(
+                          value: _from == null ? null : displayDate(_from!),
+                          placeholder: 'Select date',
+                          icon: Icons.calendar_today_rounded,
+                          onTap: _pickFrom,
+                        ),
+                      ),
+                    ),
+                    if (_session == 'FULL_DAY') ...[
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: FormLabel(
+                          text: 'To date',
+                          child: PickerField(
+                            value: _to == null ? null : displayDate(_to!),
+                            placeholder: 'Select date',
+                            icon: Icons.event_rounded,
+                            onTap: _pickTo,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
-              ),
-              const SizedBox(height: _gap),
-              const FormLabel(
-                text: 'Attachment (optional)',
-                required: false,
-                child: AttachmentPlaceholder(
-                  helper: 'No file chosen (PDF, PNG, JPG up to 10MB)',
+                if (_totalDays != null) ...[
+                  const SizedBox(height: 10),
+                  _DurationChip(label: 'Total: ${_daysLabel(_totalDays!)}'),
+                ],
+                const SizedBox(height: _gap),
+                FormLabel(
+                  text: 'Attendance type',
+                  child: AppDropdown<String>(
+                    value: _attendanceType,
+                    hint: 'Select an attendance type',
+                    items: _attendanceTypes,
+                    onChanged: (v) => setState(() {
+                      _error = null;
+                      _attendanceType = v;
+                    }),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-      ],
+
+          FormSection(
+            title: 'Details',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                FormLabel(
+                  text: 'Reason',
+                  child: ReasonField(
+                    controller: _reason,
+                    lines: 5,
+                    hint: 'Enter the reason for your leave request...',
+                  ),
+                ),
+                const SizedBox(height: _gap),
+                const FormLabel(
+                  text: 'Attachment (optional)',
+                  required: false,
+                  child: AttachmentPlaceholder(
+                    helper: 'No file chosen (PDF, PNG, JPG up to 10MB)',
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -374,6 +400,93 @@ class _DurationChip extends StatelessWidget {
                 fontWeight: FontWeight.w800,
                 color: Color(0xFF495341),
               ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LeaveBalanceSummary extends StatelessWidget {
+  const _LeaveBalanceSummary({required this.balance, required this.loading});
+
+  final LeaveBalance? balance;
+  final bool loading;
+
+  @override
+  Widget build(BuildContext context) {
+    final available = balance?.availableBalance;
+    final taken = balance?.consumedThisMonth;
+
+    return Row(
+      children: [
+        Expanded(
+          child: _BalanceStatTile(
+            label: 'Available',
+            value: loading ? '...' : (available?.toString() ?? '--'),
+            icon: Icons.check_circle_outline_rounded,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _BalanceStatTile(
+            label: 'Taken',
+            value: loading ? '...' : (taken?.toString() ?? '--'),
+            icon: Icons.trending_down_rounded,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _BalanceStatTile extends StatelessWidget {
+  const _BalanceStatTile({
+    required this.label,
+    required this.value,
+    required this.icon,
+  });
+
+  final String label;
+  final String value;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFFFFF),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFEBE4D6)),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, size: 18, color: const Color(0xFF5D6953)),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF78716C),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '$value day(s)',
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w900,
+                    color: Color(0xFF1C1917),
+                  ),
+                ),
+              ],
             ),
           ),
         ],

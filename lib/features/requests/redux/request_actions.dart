@@ -62,6 +62,18 @@ class FetchPermissionBalanceFailure {
   FetchPermissionBalanceFailure(this.error);
 }
 
+class FetchLeaveBalanceAction {}
+
+class FetchLeaveBalanceSuccess {
+  final LeaveBalance balance;
+  FetchLeaveBalanceSuccess(this.balance);
+}
+
+class FetchLeaveBalanceFailure {
+  final String error;
+  FetchLeaveBalanceFailure(this.error);
+}
+
 /* ------------------------------- APPLY ---------------------------------- */
 
 class ApplyLeaveAction {

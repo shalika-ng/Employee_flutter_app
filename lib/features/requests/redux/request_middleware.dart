@@ -52,15 +52,27 @@ List<Middleware<AppState>> createRequestMiddleware(RequestService service) {
     }
   }
 
+  void fetchLeaveBalance(Store<AppState> store, FetchLeaveBalanceAction a,
+      NextDispatcher next) async {
+    next(a);
+    try {
+      store.dispatch(FetchLeaveBalanceSuccess(await service.fetchLeaveBalance()));
+    } catch (e) {
+      store.dispatch(FetchLeaveBalanceFailure(requestErrorMessage(e)));
+    }
+  }
+
   /// Reload whatever month the screen is showing.
-  void refresh(Store<AppState> store, {bool balance = false}) {
+  void refresh(Store<AppState> store,
+      {bool permissionBalance = false, bool leaveBalance = false}) {
     final f = store.state.request.filter;
     if (f != null) {
       store.dispatch(FetchLeaveRequestsAction(f));
       store.dispatch(FetchPermissionRequestsAction(f));
       store.dispatch(FetchRegularizationRequestsAction(f));
     }
-    if (balance) store.dispatch(FetchPermissionBalanceAction());
+    if (permissionBalance) store.dispatch(FetchPermissionBalanceAction());
+    if (leaveBalance) store.dispatch(FetchLeaveBalanceAction());
   }
 
   /* ------------------------------- applies -------------------------------- */
@@ -71,7 +83,7 @@ List<Middleware<AppState>> createRequestMiddleware(RequestService service) {
     try {
       final r = await service.applyForLeave(a.payload);
       store.dispatch(SubmitSucceeded(RequestKind.leave, leaveBalance: r.balance));
-      refresh(store);
+      refresh(store, leaveBalance: true);
       a.onDone?.call(null);
     } catch (e) {
       final msg = requestErrorMessage(e);
@@ -88,7 +100,7 @@ List<Middleware<AppState>> createRequestMiddleware(RequestService service) {
       final r = await service.applyForPermission(a.payload);
       store.dispatch(
           SubmitSucceeded(RequestKind.permission, permissionBalance: r.balance));
-      refresh(store);
+      refresh(store, permissionBalance: true);
       a.onDone?.call(null);
     } catch (e) {
       final msg = requestErrorMessage(e);
@@ -121,7 +133,7 @@ List<Middleware<AppState>> createRequestMiddleware(RequestService service) {
     try {
       await service.cancelLeave(a.id);
       store.dispatch(CancelSucceeded());
-      refresh(store);
+      refresh(store, leaveBalance: true);
       a.onDone?.call(null);
     } catch (e) {
       final msg = requestErrorMessage(e);
@@ -137,7 +149,7 @@ List<Middleware<AppState>> createRequestMiddleware(RequestService service) {
     try {
       await service.cancelPermission(a.id);
       store.dispatch(CancelSucceeded());
-      refresh(store, balance: true);
+      refresh(store, permissionBalance: true);
       a.onDone?.call(null);
     } catch (e) {
       final msg = requestErrorMessage(e);
@@ -153,6 +165,7 @@ List<Middleware<AppState>> createRequestMiddleware(RequestService service) {
             fetchRegularization)
         .call,
     TypedMiddleware<AppState, FetchPermissionBalanceAction>(fetchBalance).call,
+    TypedMiddleware<AppState, FetchLeaveBalanceAction>(fetchLeaveBalance).call,
     TypedMiddleware<AppState, ApplyLeaveAction>(applyLeave).call,
     TypedMiddleware<AppState, ApplyPermissionAction>(applyPermission).call,
     TypedMiddleware<AppState, ApplyRegularizationAction>(applyRegularization).call,

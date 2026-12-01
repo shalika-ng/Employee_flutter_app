@@ -90,6 +90,29 @@ RequestState requestReducer(RequestState state, dynamic action) {
     );
   }
 
+  /* ------------------------------ leave balance -------------------------- */
+  if (action is FetchLeaveBalanceAction) {
+    return state.copyWith(
+      leaveBalanceLoading: true,
+      leaveBalanceError: null,
+      error: null,
+    );
+  }
+  if (action is FetchLeaveBalanceSuccess) {
+    return state.copyWith(
+      leaveBalanceLoading: false,
+      leaveBalanceError: null,
+      leaveBalance: action.balance,
+    );
+  }
+  if (action is FetchLeaveBalanceFailure) {
+    return state.copyWith(
+      leaveBalanceLoading: false,
+      leaveBalanceError: action.error,
+      error: action.error,
+    );
+  }
+
   /* --------------------------------- apply -------------------------------- */
   if (action is SubmitStarted) {
     switch (action.kind) {

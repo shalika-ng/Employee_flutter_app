@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/somaflow_theme.dart';
+import '../../requests/screens/request_form_widgets.dart' show RequestBackdrop;
 import '../models/calendar_model.dart';
 import '../services/calendar_service.dart';
 
@@ -76,51 +77,53 @@ class _HolidayCalendarScreenState extends State<HolidayCalendarScreen> {
     });
   }
 
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selected,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2100),
+      builder: (ctx, child) => Theme(
+        data: Theme.of(ctx).copyWith(
+          colorScheme: const ColorScheme.light(
+            primary: SomaflowTheme.sagePrimary,
+            onPrimary: Colors.white,
+            surface: SomaflowTheme.surfaceCard,
+          ),
+        ),
+        child: child!,
+      ),
+    );
+    if (picked == null) return;
+    setState(() {
+      _month = DateTime(picked.year, picked.month);
+      _selected = picked;
+      _load();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final localizations = MaterialLocalizations.of(context);
-    return SafeArea(
-      bottom: false,
-      child: FutureBuilder<EmployeeCalendar>(
-        key: ValueKey('${_month.year}-${_month.month}'),
-        future: _future,
-        builder: (context, snapshot) {
-          final calendar = snapshot.connectionState == ConnectionState.done
-              ? snapshot.data
-              : null;
-          return SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(18, 22, 18, 32),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'EMPLOYEE CALENDAR',
-                  style: TextStyle(
-                    color: SomaflowTheme.sageDeep,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.6,
-                  ),
-                ),
-                const SizedBox(height: 5),
-                const Text(
-                  'Holiday Calendar',
-                  style: TextStyle(
-                    color: SomaflowTheme.textCharcoal,
-                    fontSize: 29,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.8,
-                  ),
-                ),
-                const SizedBox(height: 5),
-                const Text(
-                  'Holidays, weekly offs and leave at a glance.',
-                  style: TextStyle(
-                    color: SomaflowTheme.textMuted,
-                    fontSize: 14,
-                  ),
-                ),
-                const SizedBox(height: 20),
+    return Scaffold(
+      backgroundColor: SomaflowTheme.backgroundBottom,
+      body: RequestBackdrop(
+        child: SafeArea(
+          bottom: false,
+          child: FutureBuilder<EmployeeCalendar>(
+            key: ValueKey('${_month.year}-${_month.month}'),
+            future: _future,
+            builder: (context, snapshot) {
+              final calendar = snapshot.connectionState == ConnectionState.done
+                  ? snapshot.data
+                  : null;
+              return SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(18, 22, 18, 32),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                _buildHeaderBar(),
+                const SizedBox(height: 16),
                 _card(
                   child: Column(
                     children: [
@@ -201,10 +204,64 @@ class _HolidayCalendarScreenState extends State<HolidayCalendarScreen> {
                   const SizedBox(height: 16),
                   _holidayList(context, calendar),
                 ],
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeaderBar() {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
+      decoration: const BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: SomaflowTheme.borderLight, width: 1),
+        ),
+      ),
+      child: Row(
+        children: [
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'WORKSPACE',
+                  style: TextStyle(
+                    color: SomaflowTheme.sagePrimary,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 1.2,
+                  ),
+                ),
+                Text(
+                  'Holiday Calendar',
+                  style: TextStyle(
+                    color: SomaflowTheme.textCharcoal,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -0.3,
+                  ),
+                ),
               ],
             ),
-          );
-        },
+          ),
+          IconButton(
+            tooltip: 'Pick a date',
+            onPressed: _pickDate,
+            icon: const Icon(Icons.calendar_month_outlined, size: 24),
+            color: SomaflowTheme.textCharcoal,
+          ),
+          IconButton(
+            tooltip: 'Refresh',
+            onPressed: () => setState(_load),
+            icon: const Icon(Icons.refresh_rounded, size: 24),
+            color: SomaflowTheme.sagePrimary,
+          ),
+        ],
       ),
     );
   }
