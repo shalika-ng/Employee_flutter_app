@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/network/api_client.dart';
+import '../../requests/screens/request_screen.dart';
 import '../models/notification_models.dart';
 import '../services/notification_service.dart';
 
@@ -51,7 +52,9 @@ class SomaflowNotificationTheme {
 typedef _T = SomaflowNotificationTheme;
 
 class NotificationsScreen extends StatefulWidget {
-  const NotificationsScreen({super.key});
+  const NotificationsScreen({this.onNavigate, super.key});
+
+  final ValueChanged<int>? onNavigate;
 
   @override
   State<NotificationsScreen> createState() => _NotificationsScreenState();
@@ -159,7 +162,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   /* ----------------------------- MARK READ -------------------------- */
 
-  Future<void> _markRead(EmployeeNotification item) async {
+  Future<void> _markRead(
+    EmployeeNotification item, {
+    bool showError = true,
+  }) async {
     if (item.isRead || _markingIds.contains(item.id)) return;
 
     setState(() => _markingIds.add(item.id));
@@ -179,12 +185,30 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     } on ApiException catch (e) {
       if (!mounted) return;
 
-      _showMessage(e.message);
+      if (showError) {
+        _showMessage(e.message);
+      }
     } finally {
       if (mounted) {
         setState(() => _markingIds.remove(item.id));
       }
     }
+  }
+
+  Future<void> _openNotificationRequest(EmployeeNotification item) async {
+    if (!item.isRead) {
+      await _markRead(item, showError: false);
+      if (!mounted) return;
+    }
+
+    if (widget.onNavigate != null) {
+      widget.onNavigate!(2);
+      return;
+    }
+
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(builder: (_) => const RequestsScreen()),
+    );
   }
 
   void _showMessage(String message) {
@@ -471,7 +495,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             borderRadius: BorderRadius.circular(20),
             child: InkWell(
               borderRadius: BorderRadius.circular(20),
-              onTap: unread && !isBusy ? () => _markRead(item) : null,
+              onTap: isBusy ? null : () => _openNotificationRequest(item),
               child: Padding(
                 padding: const EdgeInsets.all(14),
                 child: Column(
@@ -560,10 +584,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         ],
                       ),
                     ),
-                    if (unread) ...[
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        if (unread)
                           ElevatedButton(
                             onPressed: isBusy ? null : () => _markRead(item),
                             style: ElevatedButton.styleFrom(
@@ -600,9 +624,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                   )
                                 : const Text('Mark read'),
                           ),
-                        ],
-                      ),
-                    ],
+                      ],
+                    ),
                   ],
                 ),
               ),

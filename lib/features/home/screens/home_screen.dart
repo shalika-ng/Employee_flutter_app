@@ -203,7 +203,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _openNotifications() async {
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const NotificationsScreen()),
+      MaterialPageRoute<void>(
+        builder: (_) => NotificationsScreen(onNavigate: _navigateFromNestedPage),
+      ),
     );
     await _loadNotificationUnreadCount();
   }
