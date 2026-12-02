@@ -11,6 +11,9 @@ class ApiConstants {
   static const String loginEndpoint = '/auth/employee/login';
   static const String refreshEndpoint = '/auth/refresh';
   static const String fcmTokenEndpoint = '/auth/fcm-token';
+  static const String forgotPasswordEndpoint = '/auth/forgot-password';
+  static const String verifyResetOtpEndpoint = '/auth/verify-reset-otp';
+  static const String resetPasswordEndpoint = '/auth/reset-password';
 
   // Attendance
   static const String myAttendanceEndpoint = '/attendance/me';

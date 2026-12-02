@@ -5,6 +5,7 @@ import '../../../core/utils/validators.dart';
 import '../../../redux/app_state.dart';
 import '../redux/auth_actions.dart';
 import '../redux/auth_state.dart';
+import 'forgot_password_dialog.dart';
 
 class AppColors {
   static const primaryBackground = Color(0xFFFBF7F0);
@@ -78,6 +79,15 @@ class _LoginScreenState extends State<LoginScreen> {
         backgroundColor: AppColors.ctaButtonBg,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    );
+  }
+
+  Future<void> _openForgotPasswordDialog() {
+    return showDialog<void>(
+      context: context,
+      builder: (context) => ForgotPasswordDialog(
+        initialEmail: _usernameController.text.trim(),
       ),
     );
   }
@@ -156,7 +166,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                           24,
                                           80,
                                           24,
-                                          20,
+                                          24,
                                         ),
                                         decoration: BoxDecoration(
                                           color: AppColors.cardBackground,
@@ -215,7 +225,29 @@ class _LoginScreenState extends State<LoginScreen> {
                                                   TextInputAction.next,
                                             ),
                                             const SizedBox(height: 12),
-                                            _fieldLabel('Password'),
+                                            Row(
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment
+                                                      .spaceBetween,
+                                              children: [
+                                                _fieldLabel('Password'),
+                                                GestureDetector(
+                                                  onTap: isLoading
+                                                      ? null
+                                                      : _openForgotPasswordDialog,
+                                                  child: const Text(
+                                                    'Forgot password?',
+                                                    style: TextStyle(
+                                                      fontSize: 13,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      color:
+                                                          AppColors.terracotta,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
                                             const SizedBox(height: 6),
                                             _inputField(
                                               controller: _passwordController,
@@ -346,47 +378,6 @@ class _LoginScreenState extends State<LoginScreen> {
                                                         ),
                                                       ),
                                               ),
-                                            ),
-                                            const SizedBox(height: 14),
-                                            Row(
-                                              mainAxisAlignment:
-                                                  MainAxisAlignment
-                                                      .spaceBetween,
-                                              children: [
-                                                GestureDetector(
-                                                  onTap: isLoading
-                                                      ? null
-                                                      : () {
-                                                          // TODO: Navigate to Change Password
-                                                        },
-                                                  child: const Text(
-                                                    'Change password',
-                                                    style: TextStyle(
-                                                      fontSize: 13,
-                                                      fontWeight:
-                                                          FontWeight.w700,
-                                                      color: AppColors
-                                                          .bodyMutedText,
-                                                    ),
-                                                  ),
-                                                ),
-                                                GestureDetector(
-                                                  onTap: isLoading
-                                                      ? null
-                                                      : () {
-                                                          // TODO: Navigate to Forgot Password
-                                                        },
-                                                  child: const Text(
-                                                    'Forgot password?',
-                                                    style: TextStyle(
-                                                      fontSize: 13,
-                                                      fontWeight:
-                                                          FontWeight.w700,
-                                                      color: AppColors.darkText,
-                                                    ),
-                                                  ),
-                                                ),
-                                              ],
                                             ),
                                           ],
                                         ),
