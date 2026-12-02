@@ -11,8 +11,8 @@ class NotificationService {
   final ApiClient _apiClient;
   final SecureStorageService _storage;
 
-  Future<String> _token() async {
-    final token = await _storage.readToken();
+  Future<String> _token([String? accessToken]) async {
+    final token = accessToken ?? await _storage.readToken();
     if (token == null || token.isEmpty) {
       throw ApiException(
         'Authentication token not found. Please log in again.',
@@ -49,26 +49,28 @@ class NotificationService {
     );
   }
 
-  Future<NotificationUnreadCount> getUnreadCount() async {
+  Future<NotificationUnreadCount> getUnreadCount({String? token}) async {
     final response = await _apiClient.get(
       ApiConstants.myNotificationsUnreadCountEndpoint,
-      token: await _token(),
+      token: await _token(token),
     );
     final data = response['data'];
-    final map = data is Map<String, dynamic>
+    final map = _asMap(data) ?? response;
+    final raw = data is num
         ? data
-        : (data is Map ? data.map((k, v) => MapEntry('$k', v)) : null);
-    if (map == null) {
+        : map['unread_count'] ??
+              map['unreadCount'] ??
+              map['count'] ??
+              map['unread'];
+    final count = raw is int ? raw : int.tryParse(raw?.toString() ?? '');
+    if (count == null || count < 0) {
       throw ApiException('Invalid unread count response from server.');
     }
-    final raw = map['unread_count'];
-    return NotificationUnreadCount(
-      unreadCount: raw is int ? raw : int.tryParse(raw?.toString() ?? '') ?? 0,
-    );
+    return NotificationUnreadCount(unreadCount: count);
   }
 
   Future<MarkAllReadResult> markAllAsRead() async {
-    final response = await _apiClient.post(
+    final response = await _apiClient.patch(
       ApiConstants.myNotificationsReadAllEndpoint,
       token: await _token(),
     );
@@ -85,23 +87,25 @@ class NotificationService {
     );
   }
 
-  Future<EmployeeNotification> markOneAsRead(String notificationId) async {
+  Future<EmployeeNotification?> markOneAsRead(String notificationId) async {
     final path =
         '${ApiConstants.myNotificationsReadPrefix}${Uri.encodeComponent(notificationId)}/read';
-    final response = await _apiClient.post(path, token: await _token());
-    final data = response['data'];
-    final map = data is Map<String, dynamic>
-        ? data
-        : (data is Map ? data.map((k, v) => MapEntry('$k', v)) : null);
-    if (map == null) {
-      throw ApiException('Invalid notification update response from server.');
-    }
-    final rawNotification = map['notification'];
-    if (rawNotification is! Map) {
-      throw ApiException('Invalid notification payload from server.');
+    final response = await _apiClient.patch(path, token: await _token());
+    final map = _asMap(response['data']);
+    final rawNotification = map?['notification'] ?? map;
+    if (rawNotification is! Map || !rawNotification.containsKey('id')) {
+      return null;
     }
     return EmployeeNotification.fromJson(
       rawNotification.map((key, value) => MapEntry('$key', value)),
     );
   }
+}
+
+Map<String, dynamic>? _asMap(dynamic value) {
+  if (value is Map<String, dynamic>) return value;
+  if (value is Map) {
+    return value.map((key, value) => MapEntry('$key', value));
+  }
+  return null;
 }

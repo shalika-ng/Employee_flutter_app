@@ -23,6 +23,33 @@ payslips; the current local HTTP address does not encrypt this sensitive data.
 After adding the native PDF and save plugins, rebuild and relaunch the application;
 hot reload alone does not register native plugins.
 
+## Push notifications (Firebase Cloud Messaging)
+
+The app requests notification permission after sign-in, registers the FCM
+token with `POST /auth/fcm-token`, updates that registration when the token
+rotates, displays foreground messages, and opens the notifications screen when
+a notification is tapped. Firebase displays notification payloads in the
+background or when the app is terminated; data-only messages are not displayed
+automatically.
+
+Firebase project credentials are not included in this repository. Before
+testing push notifications:
+
+- Register the Android app (`com.example.attendence_employee`) in Firebase and
+  place its `google-services.json` in `android/app/`. The Google Services Gradle
+  plugin is applied when this file is present.
+- Register the iOS app using its Xcode bundle identifier, add
+  `GoogleService-Info.plist` to the Runner target in Xcode, enable Push
+  Notifications and Background Modes > Remote notifications, and configure an
+  APNs authentication key in Firebase.
+
+Then rebuild and relaunch the app. Without Firebase configuration, the app
+continues to run, but push notifications remain disabled and the missing
+configuration is logged. Push notifications are supported on Android and iOS
+only. Verify delivery on a configured physical device and ensure the backend
+implements `POST /auth/fcm-token`. Device-token removal on logout requires
+backend support and is not implemented here.
+
 ## Getting Started
 
 This project is a starting point for a Flutter application.

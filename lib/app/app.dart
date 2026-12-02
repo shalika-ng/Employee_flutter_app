@@ -26,9 +26,11 @@ class App extends StatelessWidget {
               body: Center(child: CircularProgressIndicator()),
             );
           }
-          return status == AuthStatus.authenticated
-              ? const HomeScreen()
-              : const LoginScreen();
+          if (status != AuthStatus.authenticated) {
+            return const LoginScreen();
+          }
+
+          return const PopScope(canPop: false, child: HomeScreen());
         },
       ),
     );

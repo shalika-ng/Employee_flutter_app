@@ -9,6 +9,7 @@ import 'package:attendence_employee/features/auth/redux/auth_state.dart';
 import 'package:attendence_employee/features/auth/redux/auth_middleware.dart';
 import 'package:attendence_employee/features/auth/services/auth_service.dart';
 import 'package:attendence_employee/features/home/screens/home_screen.dart';
+import 'package:attendence_employee/app/app.dart';
 import 'package:attendence_employee/redux/app_state.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_redux/flutter_redux.dart';
@@ -108,6 +109,26 @@ void main() {
     expect(storage.token, isNull);
     expect(storage.refreshToken, isNull);
     expect(storage.userData, isNull);
+  });
+
+  testWidgets('authenticated dashboard cannot pop back to login', (
+    tester,
+  ) async {
+    final store = _createStore(_MemorySecureStorage(), _FakeAuthService());
+    store.dispatch(
+      RestoreSessionSuccessAction(user: _user, token: 'access-token'),
+    );
+
+    await tester.pumpWidget(
+      StoreProvider<AppState>(store: store, child: const App()),
+    );
+    await tester.pump();
+
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+
+    expect(find.byTooltip('Log out'), findsOneWidget);
+    expect(find.text('Sign in'), findsNothing);
   });
 }
 

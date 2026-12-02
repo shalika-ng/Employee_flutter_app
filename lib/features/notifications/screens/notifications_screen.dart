@@ -182,7 +182,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
       setState(() {
         _notifications = _notifications
-            .map((n) => n.id == item.id ? updated : n)
+            .map(
+              (n) => n.id == item.id
+                  ? updated ?? n.copyWith(isRead: true, readAt: DateTime.now())
+                  : n,
+            )
             .toList();
 
         if (wasUnread) {
@@ -208,7 +212,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       setState(() {
         _notifications = _notifications
             .map(
-              (n) => n.id == item.id ? n.copyWith(isRead: true, readAt: now) : n,
+              (n) =>
+                  n.id == item.id ? n.copyWith(isRead: true, readAt: now) : n,
             )
             .toList();
         _unreadCount = (_unreadCount - 1).clamp(0, 1 << 30);
@@ -236,9 +241,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         ),
         backgroundColor: _T.sageDeep,
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
     );
   }
@@ -253,7 +256,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         children: [
           // Same organic backdrop as the Attendance screen.
           const Positioned.fill(
-            child: CustomPaint(painter: _SomaflowNotificationBackgroundPainter()),
+            child: CustomPaint(
+              painter: _SomaflowNotificationBackgroundPainter(),
+            ),
           ),
           SafeArea(
             child: Column(
@@ -378,9 +383,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  _unreadCount == 0
-                      ? 'All caught up'
-                      : '$_unreadCount unread',
+                  _unreadCount == 0 ? 'All caught up' : '$_unreadCount unread',
                   style: const TextStyle(
                     color: _T.textCharcoal,
                     fontSize: 15.5,
@@ -433,9 +436,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     if (_loading) {
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: 40),
-        child: Center(
-          child: CircularProgressIndicator(color: _T.sagePrimary),
-        ),
+        child: Center(child: CircularProgressIndicator(color: _T.sagePrimary)),
       );
     }
 
@@ -466,7 +467,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   /* --------------------- NOTIFICATION CARD (Attendance style) -------- */
 
-    Widget _notificationCard(EmployeeNotification item) {
+  Widget _notificationCard(EmployeeNotification item) {
     final unread = !item.isRead;
     final isBusy = _markingIds.contains(item.id);
     final date = item.createdAt;
@@ -569,13 +570,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                           Text(
                             item.message,
                             style: TextStyle(
-                              color: unread
-                                  ? _T.textCharcoal
-                                  : _T.textMuted,
+                              color: unread ? _T.textCharcoal : _T.textMuted,
                               fontSize: 13,
                               height: 1.4,
-                              fontWeight:
-                                  unread ? FontWeight.w600 : FontWeight.w500,
+                              fontWeight: unread
+                                  ? FontWeight.w600
+                                  : FontWeight.w500,
                             ),
                           ),
                           const SizedBox(height: 6),
@@ -707,6 +707,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       ),
     );
   }
+
   Widget _statusPill(bool unread) {
     final Color fg;
     final Color bg;
@@ -752,11 +753,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       ),
       child: Row(
         children: [
-          const Icon(
-            Icons.error_outline,
-            color: _T.absentCoral,
-            size: 22,
-          ),
+          const Icon(Icons.error_outline, color: _T.absentCoral, size: 22),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
@@ -791,11 +788,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       decoration: _cardDecoration(),
       child: const Column(
         children: [
-          Icon(
-            Icons.notifications_none_rounded,
-            size: 38,
-            color: _T.sageMuted,
-          ),
+          Icon(Icons.notifications_none_rounded, size: 38, color: _T.sageMuted),
           SizedBox(height: 10),
           Text(
             'No notifications right now.',

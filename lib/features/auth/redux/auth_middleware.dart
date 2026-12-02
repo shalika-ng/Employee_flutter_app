@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:redux/redux.dart';
 
 import '../../../core/network/api_client.dart';
@@ -127,8 +128,10 @@ List<Middleware<State>> createAuthMiddleware<State>({
       );
       store.dispatch(FcmTokenRegisteredAction());
     } on ApiException catch (e) {
+      debugPrint('FCM token registration failed: ${e.message}');
       store.dispatch(FcmTokenRegistrationFailureAction(e.message));
-    } catch (_) {
+    } catch (error) {
+      debugPrint('FCM token registration failed: $error');
       store.dispatch(
         FcmTokenRegistrationFailureAction(
           'Something went wrong. Please try again.',

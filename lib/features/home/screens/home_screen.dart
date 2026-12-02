@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_redux/flutter_redux.dart';
@@ -15,6 +17,7 @@ import '../../attendance/screens/attendance_screen.dart';
 import '../../auth/redux/auth_actions.dart';
 import '../../calendar/screens/holiday_calendar_screen.dart';
 import '../../notifications/screens/notifications_screen.dart';
+import '../../notifications/services/firebase_messaging_service.dart';
 import '../../notifications/services/notification_service.dart';
 import '../../payslips/screens/payslip_screen.dart';
 import '../models/dashboard_model.dart';
@@ -160,6 +163,10 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<BirthdayCalendarData>? _birthdayFuture;
   bool _hasShownBirthdayWish = false;
   int _notificationUnreadCount = 0;
+  StreamSubscription<String>? _fcmTokenRefreshSubscription;
+  StreamSubscription<RemoteMessage>? _notificationOpenedSubscription;
+  StreamSubscription<void>? _localNotificationTapSubscription;
+  bool _pushLaunchChecked = false;
 
   // Moods mapped to JSON 'moods' array IDs
   final List<Map<String, dynamic>> _moods = [
@@ -177,6 +184,14 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   @override
+  void dispose() {
+    _fcmTokenRefreshSubscription?.cancel();
+    _notificationOpenedSubscription?.cancel();
+    _localNotificationTapSubscription?.cancel();
+    super.dispose();
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final token = StoreProvider.of<AppState>(context).state.auth.token;
@@ -187,24 +202,87 @@ class _HomeScreenState extends State<HomeScreen> {
       _hasShownBirthdayWish = false;
       _checkMyBirthday(_dashboardFuture!, _birthdayFuture!);
       _loadNotificationUnreadCount();
+      _configurePushNotifications();
     }
+  }
+
+  Future<void> _configurePushNotifications() async {
+    final pushService = FirebaseMessagingService.instance;
+    if (!pushService.isInitialized) return;
+
+    try {
+      _fcmTokenRefreshSubscription ??= pushService.onTokenRefresh.listen(
+        _registerFcmToken,
+        onError: (Object error) {
+          debugPrint('FCM token refresh listener failed: $error');
+        },
+      );
+      _notificationOpenedSubscription ??= pushService.onNotificationOpened
+          .listen(
+            (_) {
+              if (mounted) unawaited(_openNotifications());
+            },
+            onError: (Object error) {
+              debugPrint('Push notification tap listener failed: $error');
+            },
+          );
+      _localNotificationTapSubscription ??= pushService.onLocalNotificationTap
+          .listen((_) {
+            if (mounted) unawaited(_openNotifications());
+          });
+
+      if (!_pushLaunchChecked) {
+        _pushLaunchChecked = true;
+        try {
+          final initialMessage = await pushService.getInitialMessage();
+          final localNotificationLaunch = await pushService
+              .didLocalNotificationLaunchApp();
+          if ((initialMessage != null || localNotificationLaunch) && mounted) {
+            unawaited(_openNotifications());
+          }
+        } on FirebaseException catch (error) {
+          debugPrint('Checking notification launch failed: $error');
+        } on PlatformException catch (error) {
+          debugPrint('Checking notification launch failed: $error');
+        }
+      }
+
+      final fcmToken = await pushService.requestPermissionAndGetToken();
+      if (mounted && fcmToken != null) _registerFcmToken(fcmToken);
+    } on FirebaseException catch (error) {
+      debugPrint('Configuring push notifications failed: $error');
+    } on PlatformException catch (error) {
+      debugPrint('Configuring push notifications failed: $error');
+    }
+  }
+
+  void _registerFcmToken(String token) {
+    if (!mounted) return;
+    StoreProvider.of<AppState>(
+      context,
+      listen: false,
+    ).dispatch(RegisterFcmTokenAction(token: token));
   }
 
   Future<void> _loadNotificationUnreadCount() async {
     try {
-      final count = await _notificationService.getUnreadCount();
+      final token = StoreProvider.of<AppState>(
+        context,
+        listen: false,
+      ).state.auth.token;
+      final count = await _notificationService.getUnreadCount(token: token);
       if (!mounted) return;
       setState(() => _notificationUnreadCount = count.unreadCount);
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _notificationUnreadCount = 0);
+    } on ApiException catch (error) {
+      debugPrint('Notification unread count failed: $error');
     }
   }
 
   Future<void> _openNotifications() async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => NotificationsScreen(onNavigate: _navigateFromNestedPage),
+        builder: (_) =>
+            NotificationsScreen(onNavigate: _navigateFromNestedPage),
       ),
     );
     await _loadNotificationUnreadCount();

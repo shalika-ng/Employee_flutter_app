@@ -98,6 +98,28 @@ class ApiClient {
     }
   }
 
+  Future<Map<String, dynamic>> patch(
+    String path, {
+    Map<String, dynamic>? body,
+    String? token,
+  }) async {
+    try {
+      final response = await _client
+          .patch(
+            Uri.parse('${ApiConstants.baseUrl}$path'),
+            headers: _headers(token),
+            body: body == null ? null : jsonEncode(body),
+          )
+          .timeout(ApiConstants.connectTimeout);
+
+      return _decode(response);
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ApiException('Unable to reach server. Please try again.');
+    }
+  }
+
   Future<Map<String, dynamic>> get(String path, {String? token}) async {
     try {
       final response = await _client
